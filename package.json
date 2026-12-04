@@ -1,0 +1,15 @@
+{
+  "name": "bol-chaal",
+  "version": "1.0.0",
+  "description": "BOL CHAAL - spoken English learning app for Urdu and Saraiki speakers. Zero-cost, offline-first.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "bun run server/index.js",
+    "dev": "bun --watch run server/index.js",
+    "test": "bun run tests/api.test.js"
+  },
+  "engines": {
+    "bun": ">=1.1.0"
+  }
+}
