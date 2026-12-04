@@ -12,7 +12,7 @@ import { clipMeta, listVoiceTargets, voiceStats } from './voice.js';
 import { parseScript } from './scriptCourse.js';
 import { buildQuiz } from './data/course.js';
 
-const PORT = Number(process.env.PORT || 3000);
+const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || '127.0.0.1';
 const PUBLIC_DIR = resolve(process.cwd(), 'public');
 const SECURITY = {

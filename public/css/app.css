@@ -162,6 +162,19 @@ img { max-width: 100%; }
   font-size: 11px;
   text-transform: uppercase;
 }
+.boot-hint {
+  max-width: 36ch;
+  text-align: center;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-size: 12px;
+  line-height: 1.6;
+  opacity: 0.8;
+}
+.boot-hint code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--accent);
+}
 .boot-mark { display: flex; align-items: flex-end; gap: 6px; height: 46px; }
 .boot-mark span {
   width: 8px;

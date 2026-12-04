@@ -825,7 +825,7 @@ async function renderRoute() {
     try {
       await refreshBoot();
     } catch {
-      appEl.innerHTML = `<div class="boot"><p>Cannot reach the BOL CHAAL server.</p><button class="btn" onclick="location.reload()">Retry</button></div>`;
+      appEl.innerHTML = `<div class="boot"><p>Cannot reach the BOL CHAAL server at ${esc(location.origin)}.</p><p class="boot-hint">Is it still running? Start it with <code>bun run start</code> and reload.</p><button class="btn" onclick="location.reload()">Retry</button></div>`;
       return;
     }
   }
@@ -897,7 +897,7 @@ async function start() {
   try {
     await refreshBoot();
   } catch {
-    appEl.innerHTML = `<div class="boot"><p>Cannot reach the server.</p><button class="btn" onclick="location.reload()">Retry</button></div>`;
+    appEl.innerHTML = `<div class="boot"><p>Cannot reach the server at ${esc(location.origin)}.</p><p class="boot-hint">Is it still running? Start it with <code>bun run start</code> and reload.</p><button class="btn" onclick="location.reload()">Retry</button></div>`;
     return;
   }
   if (!location.hash) {

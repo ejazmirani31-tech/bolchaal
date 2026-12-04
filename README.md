@@ -23,7 +23,7 @@ gateway, no fake placeholders.
 There is nothing to `npm install`. Bun 1.1+ is the only requirement.
 
 ```bash
-bun run start      # http://127.0.0.1:3000
+bun run start      # http://127.0.0.1:4173
 bun run dev        # auto-reload
 bun run test       # end-to-end API suite (uses its own throwaway database)
 ```
@@ -32,7 +32,7 @@ Environment variables:
 
 | Name | Default | Purpose |
 | --- | --- | --- |
-| `PORT` | `3000` | HTTP port |
+| `PORT` | `4173` | HTTP port |
 | `HOST` | `127.0.0.1` | Bind address. Use `0.0.0.0` only when you intend to expose it on your network |
 | `DB_PATH` | `./data/bolchaal.db` | SQLite file location |
 | `ADMIN_SETUP_KEY` | generated | Optional fixed key for super-admin setup |
@@ -42,7 +42,7 @@ Environment variables:
 ## First run: create the super admin
 
 1. Start the server.
-2. Open `http://127.0.0.1:3000/#/admin-setup`.
+2. Open `http://127.0.0.1:4173/#/admin-setup`.
 3. Paste the setup key. It is printed in the server console and saved to
    `admin-setup-key.txt` in the project folder (git-ignored).
 4. Choose the owner's name, email and password. That account is the **only** super admin.

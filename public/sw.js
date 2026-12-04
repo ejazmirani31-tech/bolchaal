@@ -1,5 +1,5 @@
 /* BOL CHAAL service worker: offline app shell + downloaded lessons. */
-const VERSION = 'bolchaal-v8';
+const VERSION = 'bolchaal-v9';
 const SHELL = [
   '/',
   '/index.html',
