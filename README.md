@@ -28,6 +28,12 @@ bun run dev        # auto-reload
 bun run test       # end-to-end API suite (uses its own throwaway database)
 ```
 
+Font size, text colours and both theme palettes live in one file:
+`public/css/theme.css`. Change `--font-scale` there to resize the whole
+interface (`1` = default, `1.2` = 20% larger); every font size in the app is in
+`rem`, so they all follow it. The `:root` block is the dark theme and
+`[data-theme="light"]` is the light one.
+
 Environment variables:
 
 | Name | Default | Purpose |

@@ -1,0 +1,111 @@
+/* ============================================================================
+   BOL CHAAL — theme & type tokens
+   ----------------------------------------------------------------------------
+   Edit THIS file to change font size, text colours and the theme palette.
+   Nothing else in the app hardcodes a colour or a base font size, so a change
+   here reaches every screen (dashboard, course, practice, grammar, admin…).
+   ==========================================================================
+
+   FONT SIZE
+     --font-scale   The one number that sizes the whole interface.
+                    1    = as designed (body text 15px)
+                    0.9  = 10% smaller
+                    1.15 = 15% larger
+                    1.3  = large-print mode
+     Every font size in the app is written in rem, so it follows this value.
+
+   FONT FAMILY
+     --font         Latin interface font.
+     --font-ur      Urdu / Saraiki (Nastaliq) font. Falls back to the system
+                    Urdu font on machines without one installed.
+
+   COLOURS
+     :root                    dark theme (the default look)
+     [data-theme="light"]     light theme
+
+     --text / --muted / --dim are the three text colours, from strongest to
+     faintest. --primary / --primary-2 / --accent are the brand greens; the rest
+     are status colours used by badges, tests and charts.
+
+   NOTE  Super Admin → "Branding & Access" can save a primary and accent colour
+   into the database. Those are applied at runtime and override --primary and
+   --accent from this file. To make this file the final say, clear the branding
+   colours on that screen.
+   ========================================================================== */
+
+:root {
+  /* ---- font size ------------------------------------------------------- */
+  --font-scale: 1;
+
+  /* ---- font families ---------------------------------------------------- */
+  --font: "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system,
+    "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+  --font-ur: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Segoe UI", Tahoma, serif;
+
+  /* ---- depth / backgrounds --------------------------------------------- */
+  --bg-0: #021215;
+  --bg-1: #06262b;
+  --bg-2: #0a363c;
+  --bg-3: #0d454b;
+
+  /* ---- glass surfaces --------------------------------------------------- */
+  --glass: rgba(148, 235, 228, 0.055);
+  --glass-strong: rgba(160, 240, 233, 0.085);
+  --glass-soft: rgba(148, 235, 228, 0.03);
+  --glass-deep: rgba(2, 24, 27, 0.42);
+  --line: rgba(168, 240, 233, 0.11);
+  --line-strong: rgba(178, 246, 239, 0.2);
+  --stroke-hi: rgba(255, 255, 255, 0.22);
+
+  /* ---- text ------------------------------------------------------------- */
+  --text: #eafaf8;
+  --muted: #a6c9c6;
+  --dim: #779c9a;
+
+  /* ---- brand & status --------------------------------------------------- */
+  --primary: #18b3ac;
+  --primary-2: #0a807e;
+  --accent: #57e2d1;
+  --mint: #7ff0c6;
+  --sky: #7fd3f0;
+  --gold: #f4cf92;
+  --rose: #f3a3a3;
+  --danger: #f08a8a;
+  --success: #63dcab;
+  --warn: #f0bd69;
+}
+
+[data-theme="light"] {
+  /* ---- depth / backgrounds --------------------------------------------- */
+  --bg-0: #eaf5f3;
+  --bg-1: #dcefec;
+  --bg-2: #cde7e4;
+
+  /* ---- glass surfaces --------------------------------------------------- */
+  --glass: rgba(255, 255, 255, 0.6);
+  --glass-strong: rgba(255, 255, 255, 0.82);
+  --glass-soft: rgba(255, 255, 255, 0.42);
+  --glass-deep: rgba(255, 255, 255, 0.7);
+  --line: rgba(6, 60, 62, 0.1);
+  --line-strong: rgba(6, 60, 62, 0.2);
+  --stroke-hi: rgba(255, 255, 255, 0.9);
+
+  /* ---- text ------------------------------------------------------------- */
+  --text: #05282b;
+  --muted: #3c6a6b;
+  --dim: #5b8483;
+
+  /* ---- brand & status --------------------------------------------------- */
+  --primary: #0d8c88;
+  --primary-2: #0a6d6a;
+  --accent: #0f9d95;
+  --mint: #1c9c72;
+  --sky: #2b8bb0;
+  --gold: #b07c22;
+  --rose: #c05a5a;
+}
+
+/* Root size: everything measured in rem follows --font-scale. */
+html {
+  font-size: calc(16px * var(--font-scale));
+}

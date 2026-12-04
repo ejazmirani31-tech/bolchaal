@@ -191,7 +191,7 @@ function welcomeView() {
           <div class="point"><span class="dot">${icon('shield')}</span><span><b>Your data stays here</b>Accounts, progress and admin content are stored in a local database.</span></div>
         </div>
       </div>
-      <p style="font-size:11px;letter-spacing:.08em;color:var(--dim);position:relative;z-index:1;max-width:none">100% FREE · NO PAYMENTS · NO SUBSCRIPTIONS</p>
+      <p style="font-size:0.6875rem;letter-spacing:.08em;color:var(--dim);position:relative;z-index:1;max-width:none">100% FREE · NO PAYMENTS · NO SUBSCRIPTIONS</p>
     </section>
     <section class="auth-form">
       <div class="auth-card">
@@ -231,7 +231,7 @@ function authForm(mode) {
         <h1>${isRegister ? 'Start day one today.' : 'Welcome back.'}</h1>
         <p>${isRegister ? 'Your course, progress and voice practice are saved on this server. Free forever, no card needed.' : 'Pick up exactly where you stopped — progress and scores are saved.'}</p>
       </div>
-      <p style="font-size:11px;letter-spacing:.08em;color:var(--dim);position:relative;z-index:1;max-width:none">BOL CHAAL · SPOKEN ENGLISH</p>
+      <p style="font-size:0.6875rem;letter-spacing:.08em;color:var(--dim);position:relative;z-index:1;max-width:none">BOL CHAAL · SPOKEN ENGLISH</p>
     </section>
     <section class="auth-form">
       <div class="auth-card">
@@ -295,7 +295,7 @@ function adminSetupView() {
         <h1>One owner.<br/>One super admin.</h1>
         <p>This setup runs once. The key was printed in the server console and saved to <code>admin-setup-key.txt</code> in the project folder. Regular users can never become admins.</p>
       </div>
-      <p style="font-size:11px;letter-spacing:.08em;color:var(--dim);position:relative;z-index:1;max-width:none">ADMIN SETUP · SERVER-SIDE AUTHORISATION</p>
+      <p style="font-size:0.6875rem;letter-spacing:.08em;color:var(--dim);position:relative;z-index:1;max-width:none">ADMIN SETUP · SERVER-SIDE AUTHORISATION</p>
     </section>
     <section class="auth-form">
       <div class="auth-card">
@@ -399,19 +399,19 @@ async function dashboardView() {
         <div class="stat-row grow" style="margin-left:14px">
           <div class="stat" style="padding:12px">
             <div class="label">Streak</div>
-            <div class="value" style="font-size:20px">${s.streak || 0}<small> ${s.streak === 1 ? 'day' : 'days'}</small></div>
+            <div class="value" style="font-size:1.25rem">${s.streak || 0}<small> ${s.streak === 1 ? 'day' : 'days'}</small></div>
           </div>
           <div class="stat" style="padding:12px">
             <div class="label">Minutes</div>
-            <div class="value" style="font-size:20px">${s.minutes || 0}</div>
+            <div class="value" style="font-size:1.25rem">${s.minutes || 0}</div>
           </div>
           <div class="stat" style="padding:12px">
             <div class="label">Lessons</div>
-            <div class="value" style="font-size:20px">${s.lessonsCompleted || 0}</div>
+            <div class="value" style="font-size:1.25rem">${s.lessonsCompleted || 0}</div>
           </div>
           <div class="stat" style="padding:12px">
             <div class="label">Test score</div>
-            <div class="value" style="font-size:20px">${s.tests?.average || 0}%</div>
+            <div class="value" style="font-size:1.25rem">${s.tests?.average || 0}%</div>
           </div>
         </div>
       </div>
@@ -498,7 +498,7 @@ async function dashboardView() {
             const h = Math.max(6, Math.round((d.count / max) * 88));
             return `<div style="flex:1;text-align:center">
               <div title="${d.count} activities" style="height:${h}px;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--accent),var(--primary-2));opacity:${d.count ? 1 : 0.25}"></div>
-              <div style="font-size:9px;color:var(--dim);margin-top:6px">${esc(new Date(d.date).toLocaleDateString(undefined, { weekday: 'narrow' }))}</div>
+              <div style="font-size:0.5625rem;color:var(--dim);margin-top:6px">${esc(new Date(d.date).toLocaleDateString(undefined, { weekday: 'narrow' }))}</div>
             </div>`;
           })
           .join('')}

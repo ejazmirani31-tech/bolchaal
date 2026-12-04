@@ -1,8 +1,9 @@
 /* BOL CHAAL service worker: offline app shell + downloaded lessons. */
-const VERSION = 'bolchaal-v9';
+const VERSION = 'bolchaal-v10';
 const SHELL = [
   '/',
   '/index.html',
+  '/css/theme.css',
   '/css/app.css',
   '/js/app.js',
   '/js/api.js',

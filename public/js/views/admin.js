@@ -71,7 +71,7 @@ async function overview(body) {
         ${(s.signups || [])
           .map((d) => `<div style="flex:1;text-align:center" title="${d.date}: ${d.users}">
             <div style="height:${Math.max(4, (d.users / max) * 96)}px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,var(--accent),var(--primary-2));opacity:${d.users ? 1 : 0.22}"></div>
-            <div style="font-size:8px;color:var(--dim);margin-top:4px">${esc(d.date.slice(8))}</div>
+            <div style="font-size:0.5rem;color:var(--dim);margin-top:4px">${esc(d.date.slice(8))}</div>
           </div>`)
           .join('')}
       </div>
@@ -197,13 +197,13 @@ async function userDetail(id) {
     openModal(
       `<h3>${esc(data.user.name)}</h3><p class="sub">${esc(data.user.email)}</p>
       <div class="grid cols-2" style="gap:10px">
-        <div class="stat"><div class="label">Lessons done</div><div class="value" style="font-size:22px">${data.stats.lessonsCompleted}</div></div>
-        <div class="stat"><div class="label">Streak</div><div class="value" style="font-size:22px">${data.stats.streak}</div></div>
-        <div class="stat"><div class="label">Minutes</div><div class="value" style="font-size:22px">${data.stats.minutes}</div></div>
-        <div class="stat"><div class="label">Avg score</div><div class="value" style="font-size:22px">${data.stats.tests.average}%</div></div>
+        <div class="stat"><div class="label">Lessons done</div><div class="value" style="font-size:1.375rem">${data.stats.lessonsCompleted}</div></div>
+        <div class="stat"><div class="label">Streak</div><div class="value" style="font-size:1.375rem">${data.stats.streak}</div></div>
+        <div class="stat"><div class="label">Minutes</div><div class="value" style="font-size:1.375rem">${data.stats.minutes}</div></div>
+        <div class="stat"><div class="label">Avg score</div><div class="value" style="font-size:1.375rem">${data.stats.tests.average}%</div></div>
       </div>
       <hr class="divider" />
-      <div class="label" style="font-size:11px;color:var(--dim);letter-spacing:.1em">RECENT ACTIVITY</div>
+      <div class="label" style="font-size:0.6875rem;color:var(--dim);letter-spacing:.1em">RECENT ACTIVITY</div>
       <div class="list" style="max-height:260px;overflow:auto">
         ${(data.activity || []).length
           ? data.activity
@@ -445,9 +445,9 @@ function grammarForm(topic, done) {
       </select></div>
     </div>
     <div class="field"><label>Summary (English)</label><input class="input" id="g-s-en" value="${esc(topic?.summary?.en || '')}" /></div>
-    <div class="field"><label>Sections JSON</label><textarea class="textarea" id="g-sections" rows="7" style="font-family:monospace;font-size:11.5px">${esc(JSON.stringify(topic?.sections || [], null, 2))}</textarea>
+    <div class="field"><label>Sections JSON</label><textarea class="textarea" id="g-sections" rows="7" style="font-family:monospace;font-size:0.71875rem">${esc(JSON.stringify(topic?.sections || [], null, 2))}</textarea>
       <span class="field-hint">Shape: [{ "heading": {"en","ur","sk"}, "body": {...}, "examples": [{"en","ur","sk"}] }]</span></div>
-    <div class="field"><label>Quiz JSON</label><textarea class="textarea" id="g-quiz" rows="6" style="font-family:monospace;font-size:11.5px">${esc(JSON.stringify(topic?.quiz || [], null, 2))}</textarea>
+    <div class="field"><label>Quiz JSON</label><textarea class="textarea" id="g-quiz" rows="6" style="font-family:monospace;font-size:0.71875rem">${esc(JSON.stringify(topic?.quiz || [], null, 2))}</textarea>
       <span class="field-hint">Shape: [{ "q": {"en","ur","sk"}, "options": ["..."], "answer": 1 }]</span></div>
     <div class="modal-actions"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="save-grammar">Save topic</button></div>`,
     {
@@ -545,7 +545,7 @@ function dialogueForm(dlg, done) {
       </select></div>
     </div>
     <div class="field"><label>Lines JSON</label>
-      <textarea class="textarea" id="d-lines" rows="9" style="font-family:monospace;font-size:11.5px">${esc(JSON.stringify(dlg?.lines || [{ who: 'A', en: '', ur: '', sk: '' }], null, 2))}</textarea>
+      <textarea class="textarea" id="d-lines" rows="9" style="font-family:monospace;font-size:0.71875rem">${esc(JSON.stringify(dlg?.lines || [{ who: 'A', en: '', ur: '', sk: '' }], null, 2))}</textarea>
       <span class="field-hint">Shape: [{ "who": "A", "en": "...", "ur": "...", "sk": "..." }]</span></div>
     <div class="modal-actions"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="save-dialogue">Save</button></div>`,
     {

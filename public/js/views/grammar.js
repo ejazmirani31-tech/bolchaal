@@ -30,7 +30,7 @@ export async function renderGrammar(view) {
         (tp) => `<a class="card hover" href="#/grammar/${esc(tp.slug)}" style="text-decoration:none;color:inherit">
         <div class="flex-between"><span class="badge soft">${esc(localized((state.boot?.levels || []).find((l) => l.key === tp.level)?.label))}</span>
           ${tp.progress?.status === 'completed' ? `<span class="badge success">Done</span>` : `<span class="badge">${icon('arrowRight')}</span>`}</div>
-        <h3 style="margin:12px 0 6px;font-size:15px">${esc(localized(tp.title))}</h3>
+        <h3 style="margin:12px 0 6px;font-size:0.9375rem">${esc(localized(tp.title))}</h3>
         <p class="small muted" style="margin:0;line-height:1.5">${esc(localized(tp.summary))}</p>
       </a>`
       )
@@ -58,7 +58,7 @@ export async function renderGrammarTopic(view, slug) {
     ${data.progress?.status === 'completed' ? `<span class="badge success">${esc(t('completed'))}</span>` : ''}
   </div>
   <div class="card pad-lg">
-    <h1 style="margin:0 0 6px;font-size:24px">${esc(localized(topic.title))}</h1>
+    <h1 style="margin:0 0 6px;font-size:1.5rem">${esc(localized(topic.title))}</h1>
     <p class="muted" style="margin:0">${esc(localized(topic.summary))}</p>
   </div>
 
@@ -73,7 +73,7 @@ export async function renderGrammarTopic(view, slug) {
             (ex, ei) => `<div class="sentence" style="width:100%">
             <div class="flex-between" style="gap:10px;align-items:flex-start">
               <div class="grow">
-                <div class="en" style="font-size:15px">${esc(ex.en)}</div>
+                <div class="en" style="font-size:0.9375rem">${esc(ex.en)}</div>
                 <div class="ur">${esc(ex.ur || '')}</div>
                 <div class="sk">${esc(ex.sk || '')}</div>
               </div>

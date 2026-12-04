@@ -115,7 +115,7 @@ export async function renderLesson(view, dayNum) {
   </div>
 
   <div class="card pad-lg">
-    <h1 style="margin:0 0 6px;font-size:24px;letter-spacing:-.02em">${esc(localized(day.title))}</h1>
+    <h1 style="margin:0 0 6px;font-size:1.5rem;letter-spacing:-.02em">${esc(localized(day.title))}</h1>
     <p class="muted" style="margin:0 0 14px">${esc(localized(day.objective))}</p>
     <div class="btn-row">
       <button class="btn primary" id="play-all">${icon('play')} Play all ${sentences.length} lines</button>

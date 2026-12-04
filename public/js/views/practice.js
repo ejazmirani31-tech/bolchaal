@@ -86,7 +86,7 @@ export async function renderPractice(view, mode = 'listen') {
               <div class="flex-between" style="gap:10px;align-items:flex-start">
                 <div class="grow">
                   <div class="label-mini">Speaker ${esc(l.who)}</div>
-                  <div class="en" style="font-size:15px;margin-top:4px">${esc(l.en)}</div>
+                  <div class="en" style="font-size:0.9375rem;margin-top:4px">${esc(l.en)}</div>
                   <div class="ur">${esc(l.ur || '')}</div>
                   <div class="sk">${esc(l.sk || '')}</div>
                 </div>
@@ -172,7 +172,7 @@ function itemCard(mode, item, i) {
   if (mode === 'speak') {
     return `<div class="sentence" data-item="${i}">
       ${head}
-      <div class="ur mt-1" style="font-size:18px;color:var(--text)">${esc(learnerLine || '')}</div>
+      <div class="ur mt-1" style="font-size:1.125rem;color:var(--text)">${esc(learnerLine || '')}</div>
       <div class="row">
         ${recButton(id)}
         <button class="btn ghost sm" data-reveal="${i}">${esc(t('reveal'))}</button>
@@ -191,7 +191,7 @@ function itemCard(mode, item, i) {
   if (mode === 'sentence') {
     return `<div class="sentence" data-item="${i}">
       ${head}
-      <div class="ur mt-1" style="font-size:17px;color:var(--text)">${esc(learnerLine || '')}</div>
+      <div class="ur mt-1" style="font-size:1.0625rem;color:var(--text)">${esc(learnerLine || '')}</div>
       <div class="row" style="margin-top:10px">
         <input class="input grow" id="input-${i}" placeholder="Write the English sentence" />
         <button class="btn primary sm" data-check="${i}">${esc(t('check'))}</button>

@@ -44,10 +44,10 @@ export async function renderProfile(view) {
       <div class="flex-between">
         ${progressRing(s.progressPercent || 0, 'course')}
         <div class="stat-row grow" style="margin-left:14px">
-          <div class="stat" style="padding:12px"><div class="label">Lessons</div><div class="value" style="font-size:20px">${s.lessonsCompleted || 0}</div></div>
-          <div class="stat" style="padding:12px"><div class="label">Streak</div><div class="value" style="font-size:20px">${s.streak || 0}</div></div>
-          <div class="stat" style="padding:12px"><div class="label">Minutes</div><div class="value" style="font-size:20px">${s.minutes || 0}</div></div>
-          <div class="stat" style="padding:12px"><div class="label">Avg score</div><div class="value" style="font-size:20px">${s.tests?.average || 0}%</div></div>
+          <div class="stat" style="padding:12px"><div class="label">Lessons</div><div class="value" style="font-size:1.25rem">${s.lessonsCompleted || 0}</div></div>
+          <div class="stat" style="padding:12px"><div class="label">Streak</div><div class="value" style="font-size:1.25rem">${s.streak || 0}</div></div>
+          <div class="stat" style="padding:12px"><div class="label">Minutes</div><div class="value" style="font-size:1.25rem">${s.minutes || 0}</div></div>
+          <div class="stat" style="padding:12px"><div class="label">Avg score</div><div class="value" style="font-size:1.25rem">${s.tests?.average || 0}%</div></div>
         </div>
       </div>
       <hr class="divider" />

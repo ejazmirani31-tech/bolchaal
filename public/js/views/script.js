@@ -142,7 +142,7 @@ function renderGenerated(data) {
             (s, i) => `<div class="sentence" style="width:100%">
             <div class="flex-between" style="gap:10px;align-items:flex-start">
               <div class="grow">
-                <div class="en" style="font-size:15px">${esc(s.en)}</div>
+                <div class="en" style="font-size:0.9375rem">${esc(s.en)}</div>
                 <div class="ur">${esc(s.ur || '')}</div>
                 <div class="sk">${esc(s.sk || '')}</div>
                 ${s.needsReview ? `<span class="badge gold" style="margin-top:6px">Draft — check wording</span>` : ''}
@@ -180,7 +180,7 @@ export async function renderScriptCourse(view, id) {
     <span class="badge soft">${course.lessons?.length || 0} lessons</span>
   </div>
   <div class="card pad-lg">
-    <h1 style="margin:0 0 6px;font-size:24px">${esc(course.title)}</h1>
+    <h1 style="margin:0 0 6px;font-size:1.5rem">${esc(course.title)}</h1>
     <p class="muted" style="margin:0">Generated on ${esc(fmtDate(course.createdAt))} from your own script. Listen, repeat and record each line.</p>
   </div>
   ${(course.lessons || [])
@@ -192,7 +192,7 @@ export async function renderScriptCourse(view, id) {
         ${lesson.sentences
           .map(
             (s, i) => `<div class="sentence" style="width:100%">
-            <div class="en" style="font-size:15px">${esc(s.en)}</div>
+            <div class="en" style="font-size:0.9375rem">${esc(s.en)}</div>
             <div class="ur">${esc(s.ur || '')}</div>
             <div class="sk">${esc(s.sk || '')}</div>
             <div class="row">
