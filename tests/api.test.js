@@ -149,6 +149,27 @@ async function main() {
   const where = await req('/api/translate', { method: 'POST', body: { text: 'بینک کہاں ہے', lang: 'ur' } });
   check('pattern: where is', where.data.english === 'Where is the bank?', where.data.english);
 
+  const saraikiWant = await req('/api/translate', { method: 'POST', body: { text: 'میکوں چاء چاہیدی اے', lang: 'sk' } });
+  check('Saraiki "I want tea" translates', saraikiWant.data.ok === true && /tea/i.test(saraikiWant.data.english || ''), saraikiWant.data.english);
+
+  const possessive = await req('/api/translate', { method: 'POST', body: { text: 'میرا بھائی گھر پر ہے', lang: 'ur' } });
+  check('Urdu possessive sentence translates', possessive.data.english === 'My brother is at home.', possessive.data.english);
+
+  const copula = await req('/api/translate', { method: 'POST', body: { text: 'وہ بہت خوش ہے', lang: 'ur' } });
+  check('verb-last sentence is reordered into English', copula.data.ok === true && /^He is very happy\.$/.test(copula.data.english || ''), copula.data.english);
+
+  const whatIsThis = await req('/api/translate', { method: 'POST', body: { text: 'یہ کیا ہے', lang: 'ur' } });
+  check('question word sentence translates', whatIsThis.data.english === 'What is this?', whatIsThis.data.english);
+
+  const past = await req('/api/translate', { method: 'POST', body: { text: 'میں نے چائے پی', lang: 'ur' } });
+  check('past-tense sentence translates', past.data.ok === true && /^I had tea\.$/.test(past.data.english || ''), past.data.english);
+
+  const going = await req('/api/translate', { method: 'POST', body: { text: 'میں سکول جا رہا ہوں', lang: 'ur' } });
+  check('going-to sentence keeps the place', going.data.english === "I'm going to school.", going.data.english);
+
+  const lives = await req('/api/translate', { method: 'POST', body: { text: 'میں لاہور میں رہتا ہوں', lang: 'ur' } });
+  check('city sentence translates', lives.data.english === 'I live in Lahore.', lives.data.english);
+
   const unsupported = await req('/api/translate', { method: 'POST', body: { text: 'ژژژ قققررر', lang: 'ur' } });
   check('unsupported input is reported honestly', unsupported.data.ok === false && Array.isArray(unsupported.data.suggestions));
 

@@ -88,36 +88,8 @@ export async function renderTranslate(view) {
   wireRecorders(view);
   wireDictation(view);
 
-  document.getElementById('mic-source')?.addEventListener('click', () => {
-    if (!speech.sttSupported()) {
-      toast(t('noMic'), 'error');
-      return;
-    }
-    const btn = document.getElementById('mic-source');
-    btn.classList.add('rec');
-    btn.disabled = true;
-    speech.listen({
-      lang: state.lang,
-      onResult: ({ final, interim }) => {
-        if (final) source.value = (source.value ? source.value + ' ' : '') + final;
-        else if (interim) source.placeholder = interim;
-      },
-      onEnd: () => {
-        btn.classList.remove('rec');
-        btn.disabled = false;
-        if (!speech.hasVoiceFor(state.lang)) {
-          document.getElementById('mic-note').textContent = t('noVoice');
-        }
-      },
-      onError: (err) => {
-        btn.classList.remove('rec');
-        btn.disabled = false;
-        toast(err === 'not-allowed' ? 'Microphone permission was refused.' : t('noMic'), 'error');
-      }
-    });
-  });
-
-  document.getElementById('translate-btn')?.addEventListener('click', async () => {
+  // One path for every translation, so speaking can translate automatically.
+  const runTranslate = async () => {
     const text = source.value.trim();
     if (!text) {
       toast('Write or say a sentence first.', 'error');
@@ -141,6 +113,52 @@ export async function renderTranslate(view) {
     } finally {
       btn.disabled = false;
       btn.innerHTML = `${icon('sparkles')} Translate to English`;
+    }
+  };
+
+  let dictated = false;
+  document.getElementById('mic-source')?.addEventListener('click', () => {
+    if (!speech.sttSupported()) {
+      toast(t('noMic'), 'error');
+      return;
+    }
+    const btn = document.getElementById('mic-source');
+    btn.classList.add('rec');
+    btn.disabled = true;
+    speech.listen({
+      lang: state.lang,
+      onResult: ({ final, interim }) => {
+        if (final) {
+          source.value = (source.value ? source.value + ' ' : '') + final;
+          dictated = true;
+        } else if (interim) source.placeholder = interim;
+      },
+      onEnd: () => {
+        btn.classList.remove('rec');
+        btn.disabled = false;
+        if (!speech.hasVoiceFor(state.lang)) {
+          document.getElementById('mic-note').textContent = t('noVoice');
+        }
+        // Speaking already gave the Urdu; show the English without a second tap.
+        if (dictated && source.value.trim()) {
+          dictated = false;
+          runTranslate();
+        }
+      },
+      onError: (err) => {
+        btn.classList.remove('rec');
+        btn.disabled = false;
+        toast(err === 'not-allowed' ? 'Microphone permission was refused.' : t('noMic'), 'error');
+      }
+    });
+  });
+
+  document.getElementById('translate-btn')?.addEventListener('click', runTranslate);
+  source.addEventListener('keydown', (e) => {
+    // Enter translates (Shift+Enter keeps a new line), like a chat box.
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      runTranslate();
     }
   });
 
