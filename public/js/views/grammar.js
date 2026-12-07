@@ -1,4 +1,4 @@
-import { api, errorText } from '../api.js';
+import { api, errorText, errorHtml } from '../api.js';
 import { icon, esc, toast, loadingBlock } from '../ui.js';
 import { t } from '../i18n.js';
 import { state, localized } from '../store.js';
@@ -10,7 +10,7 @@ export async function renderGrammar(view) {
   try {
     data = await api('/api/grammar');
   } catch (err) {
-    view.innerHTML = `<div class="card"><div class="empty">${esc(errorText(err, state.lang))}</div></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang)}</div></div>`;
     return;
   }
   const done = data.topics.filter((tp) => tp.progress?.status === 'completed').length;
@@ -44,7 +44,7 @@ export async function renderGrammarTopic(view, slug) {
   try {
     data = await api(`/api/grammar/${slug}`);
   } catch (err) {
-    view.innerHTML = `<div class="card"><div class="empty">${esc(errorText(err, state.lang))}</div><a class="btn" href="#/grammar">Back to grammar</a></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang)}</div><a class="btn" href="#/grammar">Back to grammar</a></div>`;
     return;
   }
   const topic = data.topic;

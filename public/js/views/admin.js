@@ -1,4 +1,4 @@
-import { api, errorText } from '../api.js';
+import { api, errorText, errorHtml } from '../api.js';
 import { icon, esc, toast, loadingBlock, openModal, confirmDialog, fmtDate, fmtDateTime, avatar } from '../ui.js';
 import { state, localized, go } from '../store.js';
 import { LANGS, pick } from '../i18n.js';
@@ -52,7 +52,7 @@ async function overview(body) {
   try {
     s = await api('/api/admin/stats');
   } catch (err) {
-    body.innerHTML = `<div class="card"><div class="empty">${esc(errorText(err, 'en'))}</div></div>`;
+    body.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, 'en')}</div></div>`;
     return;
   }
   const max = Math.max(...(s.signups || []).map((x) => x.users), 1);
@@ -149,7 +149,7 @@ async function users(body) {
         };
       }
     } catch (err) {
-      box.innerHTML = `<div class="empty">${esc(errorText(err, 'en'))}</div>`;
+      box.innerHTML = `<div class="empty">${errorHtml(err, 'en')}</div>`;
     }
   }
   document.getElementById('user-refresh')?.addEventListener('click', load);
@@ -279,7 +279,7 @@ async function lessons(body) {
         })
       );
     } catch (err) {
-      box.innerHTML = `<div class="empty">${esc(errorText(err, 'en'))}</div>`;
+      box.innerHTML = `<div class="empty">${errorHtml(err, 'en')}</div>`;
     }
   }
   document.getElementById('new-lesson')?.addEventListener('click', () => lessonForm(null, load));
@@ -424,7 +424,7 @@ async function grammarAdmin(body) {
         })
       );
     } catch (err) {
-      box.innerHTML = `<div class="empty">${esc(errorText(err, 'en'))}</div>`;
+      box.innerHTML = `<div class="empty">${errorHtml(err, 'en')}</div>`;
     }
   }
   document.getElementById('new-grammar')?.addEventListener('click', () => grammarForm(null, load));
@@ -527,7 +527,7 @@ async function dialoguesAdmin(body) {
         })
       );
     } catch (err) {
-      box.innerHTML = `<div class="empty">${esc(errorText(err, 'en'))}</div>`;
+      box.innerHTML = `<div class="empty">${errorHtml(err, 'en')}</div>`;
     }
   }
   document.getElementById('new-dialogue')?.addEventListener('click', () => dialogueForm(null, load));
@@ -627,7 +627,7 @@ async function audioAdmin(body) {
         })
       );
     } catch (err) {
-      box.innerHTML = `<div class="empty">${esc(errorText(err, 'en'))}</div>`;
+      box.innerHTML = `<div class="empty">${errorHtml(err, 'en')}</div>`;
     }
   }
 
@@ -807,7 +807,7 @@ async function voiceAdmin(body) {
       await voice.reloadManifest();
       paintList();
     } catch (err) {
-      listEl.innerHTML = `<div class="empty">${esc(errorText(err, 'en'))}</div>`;
+      listEl.innerHTML = `<div class="empty">${errorHtml(err, 'en')}</div>`;
     }
   }
 
@@ -1087,7 +1087,7 @@ async function brandingAdmin(body) {
   try {
     data = await api('/api/admin/settings');
   } catch (err) {
-    body.innerHTML = `<div class="card"><div class="empty">${esc(errorText(err, 'en'))}</div></div>`;
+    body.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, 'en')}</div></div>`;
     return;
   }
   const b = data.branding || {};
@@ -1202,7 +1202,7 @@ async function activityAdmin(body) {
   try {
     data = await api('/api/admin/activity');
   } catch (err) {
-    body.innerHTML = `<div class="card"><div class="empty">${esc(errorText(err, 'en'))}</div></div>`;
+    body.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, 'en')}</div></div>`;
     return;
   }
   body.innerHTML = `

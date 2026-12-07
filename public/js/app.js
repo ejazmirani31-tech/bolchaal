@@ -1,4 +1,4 @@
-import { api, errorText } from './api.js';
+import { api, errorText, errorHtml } from './api.js';
 import { icon, esc, avatar, toast, loadingBlock, progressRing, fmtDate, openModal, enhancePasswordFields } from './ui.js';
 import { t, LANGS, pick } from './i18n.js';
 import * as voice from './voice.js';
@@ -282,11 +282,8 @@ function authForm(mode) {
       if (fields?.length) {
         errBox.textContent = `Please check: ${fields.join(', ')}`;
       } else if (err.code === 'inactive') {
-        // A deactivated account gets the renewal number, and tapping it opens WhatsApp.
-        errBox.innerHTML = esc(errorText(err, 'en')).replace(
-          /03360758833/g,
-          '<a href="https://wa.me/923360758833" target="_blank" rel="noopener">03360758833</a>'
-        );
+        // A deactivated account gets the renewal number as a WhatsApp link.
+        errBox.innerHTML = errorHtml(err, 'en');
       } else {
         errBox.textContent = errorText(err, 'en');
       }
@@ -359,7 +356,7 @@ async function dashboardView() {
   try {
     [me, course] = await Promise.all([api('/api/me'), api('/api/course')]);
   } catch (err) {
-    view.innerHTML = `<div class="card"><div class="empty">${icon('wifiOff')}<p>${esc(errorText(err, state.lang))}</p><button class="btn" id="retry">Try again</button></div></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${icon('wifiOff')}<p>${errorHtml(err, state.lang)}</p><button class="btn" id="retry">Try again</button></div></div>`;
     document.getElementById('retry')?.addEventListener('click', () => go('dashboard'));
     return;
   }
@@ -889,7 +886,7 @@ async function renderRoute() {
     }
     const view = document.getElementById('view');
     if (view) {
-      view.innerHTML = `<div class="card"><div class="empty">${icon('alert')}<p>${esc(errorText(err, state.lang))}</p><button class="btn" id="retry-view">Try again</button></div></div>`;
+      view.innerHTML = `<div class="card"><div class="empty">${icon('alert')}<p>${errorHtml(err, state.lang)}</p><button class="btn" id="retry-view">Try again</button></div></div>`;
       document.getElementById('retry-view')?.addEventListener('click', () => window.dispatchEvent(new HashChangeEvent('hashchange')));
     }
   }

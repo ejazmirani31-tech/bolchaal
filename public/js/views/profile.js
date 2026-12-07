@@ -1,4 +1,4 @@
-import { api, errorText } from '../api.js';
+import { api, errorText, errorHtml } from '../api.js';
 import { icon, esc, avatar, toast, loadingBlock, fmtDate, fmtDateTime, progressRing, enhancePasswordFields } from '../ui.js';
 import { t, LANGS, pick } from '../i18n.js';
 import { state, localized, applyLang, go } from '../store.js';
@@ -10,7 +10,7 @@ export async function renderProfile(view) {
   try {
     [me, stats] = await Promise.all([api('/api/me'), api('/api/stats')]);
   } catch (err) {
-    view.innerHTML = `<div class="card"><div class="empty">${esc(errorText(err, state.lang))}</div></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang)}</div></div>`;
     return;
   }
   state.user = me.user;

@@ -1,3 +1,9 @@
+import { esc } from './ui.js';
+
+// Renewals are handled on WhatsApp, so the number is always a tappable link.
+const RENEWAL_NUMBER = '03360758833';
+const RENEWAL_WHATSAPP = 'https://wa.me/923360758833';
+
 export async function api(path, { method = 'GET', body } = {}) {
   const res = await fetch(path, {
     method,
@@ -39,4 +45,12 @@ export function errorText(err, lang = 'en') {
         : 'You appear to be offline. Only downloaded lessons will work.';
   }
   return lang === 'ur' ? 'کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔' : lang === 'sk' ? 'کُجھ غلط تھی ڳیا۔ ولا کوشش کرو۔' : 'Something went wrong. Please try again.';
+}
+
+// errorText escaped for innerHTML, with the renewal number linked to WhatsApp.
+export function errorHtml(err, lang = 'en') {
+  return esc(errorText(err, lang)).replace(
+    new RegExp(RENEWAL_NUMBER, 'g'),
+    `<a class="renewal-link" href="${RENEWAL_WHATSAPP}" target="_blank" rel="noopener">${RENEWAL_NUMBER}</a>`
+  );
 }

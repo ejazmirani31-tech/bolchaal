@@ -1,4 +1,4 @@
-import { api, errorText } from '../api.js';
+import { api, errorText, errorHtml } from '../api.js';
 import { icon, esc, toast, loadingBlock } from '../ui.js';
 import { t } from '../i18n.js';
 import { state, localized, go } from '../store.js';
@@ -62,7 +62,7 @@ export async function renderPractice(view, mode = 'listen') {
   try {
     data = await api(`/api/practice/${active}?${qs.toString()}`);
   } catch (err) {
-    body.innerHTML = `<div class="empty">${icon('wifiOff')}<p>${esc(errorText(err, state.lang))}</p><button class="btn" id="practice-retry">Try again</button></div>`;
+    body.innerHTML = `<div class="empty">${icon('wifiOff')}<p>${errorHtml(err, state.lang)}</p><button class="btn" id="practice-retry">Try again</button></div>`;
     document.getElementById('practice-retry')?.addEventListener('click', () => go(`practice/${active}`));
     return;
   }

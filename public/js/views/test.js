@@ -1,4 +1,4 @@
-import { api, errorText } from '../api.js';
+import { api, errorText, errorHtml } from '../api.js';
 import { icon, esc, toast, loadingBlock, fmtDateTime } from '../ui.js';
 import { t } from '../i18n.js';
 import { state, localized, go } from '../store.js';
@@ -13,7 +13,7 @@ export async function renderTest(view) {
     questions = testData.questions || [];
     results = (statsData.results || []).filter((r) => r.kind === 'custom');
   } catch (err) {
-    view.innerHTML = `<div class="card"><div class="empty">${esc(errorText(err, state.lang))}</div><button class="btn" id="retry">Try again</button></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang)}</div><button class="btn" id="retry">Try again</button></div>`;
     document.getElementById('retry')?.addEventListener('click', () => go('test'));
     return;
   }
@@ -122,7 +122,7 @@ export async function renderTest(view) {
       </div>`;
       toast(`${t('saved')} · ${score}/${total}`, 'success');
     } catch (err) {
-      document.getElementById('test-result').innerHTML = `<div class="note danger">${esc(errorText(err, state.lang))}</div>`;
+      document.getElementById('test-result').innerHTML = `<div class="note danger">${errorHtml(err, state.lang)}</div>`;
       submit.disabled = false;
     }
   });

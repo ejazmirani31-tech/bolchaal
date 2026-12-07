@@ -1,4 +1,4 @@
-import { api, errorText } from '../api.js';
+import { api, errorText, errorHtml } from '../api.js';
 import { icon, esc, toast, openModal } from '../ui.js';
 import { t, LANGS } from '../i18n.js';
 import { state, localized } from '../store.js';
@@ -137,7 +137,7 @@ export async function renderTranslate(view) {
       wireResult(resultArea, data);
       saveHistory(text, data.english || '', data.ok);
     } catch (err) {
-      resultArea.innerHTML = `<div class="note danger">${esc(errorText(err, state.lang))}</div>`;
+      resultArea.innerHTML = `<div class="note danger">${errorHtml(err, state.lang)}</div>`;
     } finally {
       btn.disabled = false;
       btn.innerHTML = `${icon('sparkles')} Translate to English`;
