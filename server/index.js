@@ -1305,7 +1305,7 @@ async function handleApi(req, url) {
         }
         if (branding.logo && branding.logo.length > 700_000) throw new HttpError(413, 'too_large', MSG.validation);
         const colors = branding.colors || {};
-        for (const key of ['primary', 'accent', 'surface']) {
+        for (const key of ['primary', 'accent', 'surface', 'text', 'bg']) {
           if (colors[key] && !/^#[0-9a-fA-F]{6}$/.test(colors[key])) {
             throw new HttpError(400, 'validation', { ...MSG.validation, fields: [`colors.${key}`] });
           }

@@ -1,6 +1,6 @@
 import { api, errorText, errorHtml } from '../api.js';
 import { icon, esc, toast, loadingBlock, openModal, confirmDialog, fmtDate, fmtDateTime, avatar } from '../ui.js';
-import { state, localized, go } from '../store.js';
+import { state, localized, go, applyBrandColors } from '../store.js';
 import { LANGS, pick } from '../i18n.js';
 import * as voice from '../voice.js';
 import * as speech from '../speech.js';
@@ -1104,6 +1104,19 @@ async function brandingAdmin(body) {
         <div class="field"><label>Primary colour</label><input class="input" type="color" id="b-primary" value="${esc(b.colors?.primary || '#1fb6b0')}" style="height:44px;padding:4px" /></div>
         <div class="field"><label>Accent colour</label><input class="input" type="color" id="b-accent" value="${esc(b.colors?.accent || '#4fd6c8')}" style="height:44px;padding:4px" /></div>
       </div>
+      <div class="form-grid">
+        <div class="field"><label>Text colour</label>
+          <div class="color-pair">
+            <input type="color" id="b-text-swatch" value="${esc(b.colors?.text || '#eef8fb')}" aria-label="Text colour picker" />
+            <input class="input" id="b-text" value="${esc(b.colors?.text || '')}" placeholder="#eef8fb" maxlength="7" spellcheck="false" />
+          </div></div>
+        <div class="field"><label>Background colour</label>
+          <div class="color-pair">
+            <input type="color" id="b-bg-swatch" value="${esc(b.colors?.bg || '#04070f')}" aria-label="Background colour picker" />
+            <input class="input" id="b-bg" value="${esc(b.colors?.bg || '')}" placeholder="#04070f" maxlength="7" spellcheck="false" />
+          </div></div>
+      </div>
+      <span class="field-hint">Pick a swatch or type a hex code — the two stay in sync. Leave a code empty to keep the theme's built-in colour.</span>
       <div class="field"><label>Logo</label>
         <div class="flex" style="gap:12px;align-items:center">
           <div class="brand-logo" style="width:56px;height:56px">${b.logo ? `<img src="${esc(b.logo)}" alt="logo" />` : icon('mic')}</div>
@@ -1136,6 +1149,27 @@ async function brandingAdmin(body) {
   </div>`;
 
   let logoData = b.logo || '';
+
+  // Swatch and hex code stay in step, so the saved colour always matches the shown code.
+  const bindColorPair = (codeId, swatchId) => {
+    const code = document.getElementById(codeId);
+    const swatch = document.getElementById(swatchId);
+    if (!code || !swatch) return;
+    const isHex = (v) => /^#[0-9a-fA-F]{6}$/.test(v);
+    swatch.addEventListener('input', () => {
+      code.value = swatch.value;
+    });
+    code.addEventListener('input', () => {
+      const v = code.value.trim();
+      if (isHex(v)) swatch.value = v;
+    });
+    code.addEventListener('blur', () => {
+      const v = code.value.trim();
+      if (v && !isHex(v)) code.value = swatch.value;
+    });
+  };
+  bindColorPair('b-text', 'b-text-swatch');
+  bindColorPair('b-bg', 'b-bg-swatch');
   document.getElementById('b-logo')?.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1160,6 +1194,8 @@ async function brandingAdmin(body) {
         colors: {
           primary: document.getElementById('b-primary').value,
           accent: document.getElementById('b-accent').value,
+          text: document.getElementById('b-text').value.trim().toLowerCase(),
+          bg: document.getElementById('b-bg').value.trim().toLowerCase(),
           surface: b.colors?.surface || '#072b2f'
         },
         logo: logoData
@@ -1174,6 +1210,7 @@ async function brandingAdmin(body) {
       const root = document.documentElement;
       root.style.setProperty('--primary', payload.branding.colors.primary);
       root.style.setProperty('--accent', payload.branding.colors.accent);
+      applyBrandColors(payload.branding.colors);
       go('admin/branding');
     } catch (err) {
       toast(errorText(err, 'en'), 'error');

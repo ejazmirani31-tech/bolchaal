@@ -31,10 +31,11 @@
                   iridescent edges on cards. Deep indigo and cyan around the
                   teal brand, with a violet hint: the "AI product" glow.
 
-   NOTE  Super Admin → "Branding & Access" can save a primary and accent colour
-   into the database. Those are applied at runtime and override --primary and
-   --accent from this file. To make this file the final say, clear the branding
-   colours on that screen.
+   NOTE  Super Admin → "Branding & Access" can save primary, accent, text and
+   background colours into the database. At runtime they override --primary,
+   --accent, --text and --bg-0/1/2 from this file (the background's lighter
+   steps are derived from the chosen colour). To make this file the final say,
+   clear those colours on that screen.
    ========================================================================== */
 
 :root {

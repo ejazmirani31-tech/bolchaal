@@ -717,6 +717,14 @@ img { max-width: 100%; }
 .renewal-link { white-space: nowrap; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
 .form-grid .full { grid-column: 1 / -1; }
+
+/* Admin branding: colour swatch beside the hex code that must match it */
+.color-pair { display: flex; gap: 8px; align-items: center; }
+.color-pair input[type="color"] {
+  flex: 0 0 auto; width: 48px; height: 44px; padding: 3px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--glass); cursor: pointer;
+}
+.color-pair .input { flex: 1 1 auto; font-variant-numeric: tabular-nums; text-transform: lowercase; }
 .checkbox { display: flex; align-items: center; gap: 10px; font-size: 0.8125rem; color: var(--muted); cursor: pointer; }
 .checkbox input { width: 18px; height: 18px; accent-color: var(--primary); }
 

@@ -36,13 +36,42 @@ export function applyTheme(theme) {
   }
 }
 
+// Mix a #rrggbb colour towards black (amount < 0) or white (amount > 0).
+function shade(hex, amount) {
+  const m = /^#([0-9a-fA-F]{6})$/.exec(String(hex || ''));
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const target = amount < 0 ? 0 : 255;
+  const p = Math.min(Math.abs(amount), 1);
+  const mix = (v) => Math.round(v + (target - v) * p);
+  return `#${[mix((n >> 16) & 255), mix((n >> 8) & 255), mix(n & 255)]
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+// Brand colours saved in admin override theme.css. An empty value falls back to the theme.
+export function applyBrandColors(colors) {
+  if (!colors) return;
+  const root = document.documentElement;
+  const set = (name, value) => {
+    if (value) root.style.setProperty(name, value);
+    else root.style.removeProperty(name);
+  };
+  set('--primary', colors.primary);
+  set('--accent', colors.accent);
+  set('--text', colors.text);
+  if (colors.bg) {
+    root.style.setProperty('--bg-0', colors.bg);
+    root.style.setProperty('--bg-1', shade(colors.bg, 0.06));
+    root.style.setProperty('--bg-2', shade(colors.bg, 0.12));
+  } else {
+    for (const name of ['--bg-0', '--bg-1', '--bg-2']) root.style.removeProperty(name);
+  }
+}
+
 export function applyBranding(app) {
   if (!app) return;
-  const root = document.documentElement;
-  if (app.colors) {
-    if (app.colors.primary) root.style.setProperty('--primary', app.colors.primary);
-    if (app.colors.accent) root.style.setProperty('--accent', app.colors.accent);
-  }
+  applyBrandColors(app.colors);
 }
 
 export function applyLang(lang) {
