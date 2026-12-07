@@ -95,7 +95,7 @@ async function main() {
   check('bootstrap is public', boot.status === 200 && boot.data.registrationOpen === true);
   check('bootstrap advertises admin setup', boot.data.adminSetupPending === true);
   check('bootstrap exposes both languages', boot.data.languages.length === 2);
-  check('practice modes exposed', boot.data.practiceModes.length === 7);
+  check('practice modes exposed', boot.data.practiceModes.includes('ask') && boot.data.practiceModes.length === 8);
 
   // ---------------------------------------------------------------- registration
   const weak = await req('/api/auth/register', { method: 'POST', body: { name: 'A', email: 'bad', password: '123' } });
@@ -195,6 +195,15 @@ async function main() {
   }
   const convo = await req('/api/practice/conversation?context=hotel');
   check('conversation practice filters by context', convo.status === 200 && convo.data.dialogues.every((d) => d.context === 'hotel'));
+
+  const starters = await req('/api/practice/ask');
+  check('practice agent offers starters', starters.status === 200 && starters.data.starters.length >= 5);
+  const asked = await req('/api/practice/ask', { method: 'POST', body: { question: 'How are you?', lang: 'ur' } });
+  check('practice agent answers a small-talk question', asked.status === 200 && asked.data.kind === 'intent' && asked.data.answer.en.length > 0);
+  const askedUrdu = await req('/api/practice/ask', { method: 'POST', body: { question: 'آپ کا نام کیا ہے؟', lang: 'ur' } });
+  check('practice agent understands an Urdu question', askedUrdu.status === 200 && askedUrdu.data.answer.en.length > 0);
+  const unknown = await req('/api/practice/ask', { method: 'POST', body: { question: 'What is the capital of France?', lang: 'ur' } });
+  check('practice agent is honest when it does not know', unknown.status === 200 && unknown.data.kind === 'none');
 
   const test = await req('/api/test?size=10');
   check('mixed test generates questions', test.status === 200 && test.data.questions.length === 10);

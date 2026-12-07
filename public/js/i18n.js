@@ -45,6 +45,11 @@ const T = {
     ur: 'آہستہ رفتار میں سنیں، لے نقل کریں، پھر اپنی آواز ریکارڈ کریں۔',
     sk: 'ہولے رفتار اِچ سُݨو، لے نقل کرو، ولا آپݨی آواز ریکارڈ کرو۔'
   },
+  askInstruction: {
+    en: 'Ask anything you would ask a friend. The agent answers in everyday spoken English — short, casual, the way people actually talk.',
+    ur: 'جو کچھ آپ دوست سے پوچھتے ہیں، وہی پوچھیں۔ ایجنٹ عام بول چال کی انگریزی میں جواب دیتا ہے — چھوٹے، سیدھے جملے، جیسے لوگ بولتے ہیں۔',
+    sk: 'جو کُجھ تُساں سنگتی تُوں پُچھدے او، اوہو پُچھو۔ ایجنٹ عام ٻول چال دی انگریزی اِچ جواب ݙیندا اے — نِکّے، سدھے جملے، جیویں لوک ٻولدے ہِن۔'
+  },
   sentenceInstruction: {
     en: 'Type the English for this sentence, then check it.',
     ur: 'اس جملے کا انگریزی ترجمہ لکھیں، پھر جانچیں۔',

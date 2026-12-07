@@ -11,6 +11,7 @@ import { LEVELS, LEVEL_LABELS } from './data/lessons.js';
 import { clipMeta, listVoiceTargets, voiceStats } from './voice.js';
 import { parseScript } from './scriptCourse.js';
 import { buildQuiz } from './data/course.js';
+import { askAnswer, ASK_STARTERS } from './data/ask.js';
 
 const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -396,9 +397,12 @@ function staticFile(pathname) {
 }
 
 // ------------------------------------------------------------------ practice
-const PRACTICE_MODES = ['listen', 'read-listen', 'repeat', 'speak', 'sentence', 'conversation', 'pronunciation'];
+const PRACTICE_MODES = ['listen', 'read-listen', 'repeat', 'speak', 'sentence', 'conversation', 'pronunciation', 'ask'];
 
 function practiceItems(mode, { level, day, context, limit = 12 }) {
+  if (mode === 'ask') {
+    return { starters: ASK_STARTERS };
+  }
   if (mode === 'conversation') {
     const all = getDialogues();
     const filtered = context ? all.filter((d) => d.context === context) : all;
@@ -711,6 +715,19 @@ async function handleApi(req, url) {
     const advancedLocked = !featureEnabled(user, 'advanced_levels');
     const filtered = (data.items || []).filter((i) => !(advancedLocked && i.level === 'advanced'));
     return json({ mode, ...data, ...(data.dialogues ? {} : { items: filtered }) });
+  }
+
+  // ---- practice agent: answer an everyday question in spoken English
+  if (pathname === '/api/practice/ask' && method === 'POST') {
+    const user = requireUser(req);
+    if (!rateLimit(req, 'ask', 40, 60_000)) throw new HttpError(429, 'rate_limited', MSG.validation);
+    const body = await readJson(req, 4000);
+    const question = String(body.question || '').trim().slice(0, 300);
+    if (question.length < 2) throw new HttpError(400, 'validation', MSG.validation);
+    const lang = body.lang === 'sk' ? 'sk' : 'ur';
+    const result = askAnswer(question, { lang });
+    logActivity(user.id, 'practice_ask', `${result.kind}: ${question.slice(0, 60)}`);
+    return json({ ...result, lang });
   }
 
   // ---- mixed test

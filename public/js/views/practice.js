@@ -13,7 +13,8 @@ const MODES = [
   { key: 'speak', label: 'Speak & Record', icon: 'mic', instruction: 'speakInstruction' },
   { key: 'sentence', label: 'Sentence Practice', icon: 'pen', instruction: 'sentenceInstruction' },
   { key: 'conversation', label: 'Conversation Practice', icon: 'message', instruction: 'conversationInstruction' },
-  { key: 'pronunciation', label: 'Pronunciation', icon: 'volume', instruction: 'pronunciationInstruction' }
+  { key: 'pronunciation', label: 'Pronunciation', icon: 'volume', instruction: 'pronunciationInstruction' },
+  { key: 'ask', label: 'Ask & Answer', icon: 'message', instruction: 'askInstruction' }
 ];
 
 function hashQuery() {
@@ -30,6 +31,21 @@ export async function renderPractice(view, mode = 'listen') {
   const context = query.get('context') || '';
   const qs = new URLSearchParams({ level, day, context, limit: '10' });
 
+  const levelOptions = (state.boot?.levels || [])
+    .map((l) => `<option value="${esc(l.key)}" ${level === l.key ? 'selected' : ''}>${esc(localized(l.label))}</option>`)
+    .join('');
+  const contextOptions = (state.boot?.contexts || [])
+    .map((c) => `<option value="${esc(c.key)}" ${context === c.key ? 'selected' : ''}>${esc(localized(c.label))}</option>`)
+    .join('');
+  const filterHtml =
+    active === 'ask'
+      ? ''
+      : active === 'conversation'
+        ? `<select class="select" id="context-filter" style="min-width:170px">
+            <option value="">All contexts</option>${contextOptions}</select>`
+        : `<select class="select" id="level-filter" style="min-width:150px">
+            <option value="">All levels</option>${levelOptions}</select>`;
+
   view.innerHTML = `
     <div class="tabs">
       ${MODES.map((m) => `<a class="tab ${m.key === active ? 'active' : ''}" href="#/practice/${m.key}">${icon(m.icon)}${esc(m.label)}</a>`).join('')}
@@ -37,18 +53,13 @@ export async function renderPractice(view, mode = 'listen') {
     <div class="card">
       <div class="card-head">
         <div><h2>${icon(meta.icon)} ${esc(meta.label)}</h2><p>${esc(t(meta.instruction))}</p></div>
-        <div class="btn-row">
-          ${active !== 'conversation' ? `<select class="select" id="level-filter" style="min-width:150px">
-            <option value="">All levels</option>
-            ${(state.boot?.levels || []).map((l) => `<option value="${esc(l.key)}" ${level === l.key ? 'selected' : ''}>${esc(localized(l.label))}</option>`).join('')}
-          </select>` : `<select class="select" id="context-filter" style="min-width:170px">
-            <option value="">All contexts</option>
-            ${(state.boot?.contexts || []).map((c) => `<option value="${esc(c.key)}" ${context === c.key ? 'selected' : ''}>${esc(localized(c.label))}</option>`).join('')}
-          </select>`}
-        </div>
+        <div class="btn-row">${filterHtml}</div>
       </div>
       <div id="practice-body">${loadingBlock()}</div>
     </div>`;
+
+  // With eight modes the tab strip scrolls; keep the current one in view.
+  view.querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
   document.getElementById('level-filter')?.addEventListener('change', (e) => {
     go(`practice/${active}?level=${encodeURIComponent(e.target.value)}`);
@@ -64,6 +75,11 @@ export async function renderPractice(view, mode = 'listen') {
   } catch (err) {
     body.innerHTML = `<div class="empty">${icon('wifiOff')}<p>${errorHtml(err, state.lang, state.user?.email)}</p><button class="btn" id="practice-retry">Try again</button></div>`;
     document.getElementById('practice-retry')?.addEventListener('click', () => go(`practice/${active}`));
+    return;
+  }
+
+  if (active === 'ask') {
+    renderAskAgent(body, data.starters || []);
     return;
   }
 
@@ -284,4 +300,107 @@ function wireItems(root, mode, items) {
       if (exact) toast(t('correct'), 'success');
     })
   );
+}
+
+// ---------------------------------------------------------------- practice agent
+// The learner asks an everyday question; the server-side agent answers it in
+// conversational English from its intent bank, or quotes the closest course line.
+function answerHtml(result) {
+  const answer = result.answer || {};
+  const heardLine =
+    result.heard && result.heard.trim().toLowerCase() !== result.question.trim().toLowerCase()
+      ? `<div class="ask-heard">${esc(t('meaning'))}: ${esc(result.heard)}</div>`
+      : '';
+  const framing = result.framing ? `<p class="ask-framing">${esc(localized(result.framing))}</p>` : '';
+  return `
+    ${heardLine}
+    ${result.topic ? `<span class="badge soft">${esc(localized(result.topic))}</span>` : ''}
+    ${framing}
+    <div class="en">${esc(answer.en || '')}</div>
+    <div class="ur">${esc(answer.ur || '')}</div>
+    <div class="sk">${esc(answer.sk || '')}</div>
+    <div class="ask-a-foot">${voice.voiceControls(answer.en || '', '', { compact: true, label: 'Answer' })}</div>`;
+}
+
+function renderAskAgent(body, starters) {
+  body.innerHTML = `
+    <div class="ask-shell">
+      <div class="ask-note">
+        <span class="badge primary">${icon('sparkles')} Practice agent</span>
+        <p class="small muted">Ask the way you would ask a friend. The answer comes back in everyday spoken English, with the Urdu and Saraiki meaning so you know what you are saying. It searches this app's lessons and phrase bank on this server — no cloud AI, no cost.</p>
+      </div>
+      <div class="ask-thread" id="ask-thread" role="log" aria-live="polite" aria-label="Practice conversation"></div>
+      <div class="chip-row" id="ask-starters">
+        ${starters.map((q) => `<button class="chip" type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}
+      </div>
+      <form class="ask-form" id="ask-form">
+        <label class="ask-label" for="ask-input">Your question</label>
+        <div class="ask-input-row">
+          <input class="input grow" id="ask-input" maxlength="300" autocomplete="off" enterkeyhint="send"
+            placeholder="How are you?  /  آپ کیسے ہیں؟  /  تُساں کیویں ہِیں؟" />
+          <button class="btn primary" type="submit" id="ask-send">${icon('message')} Ask</button>
+        </div>
+        <span class="field-hint">English, Urdu or Saraiki. Casual is better than correct — write “how's it going”, not a textbook sentence.</span>
+      </form>
+    </div>`;
+
+  const thread = document.getElementById('ask-thread');
+  const form = document.getElementById('ask-form');
+  const input = document.getElementById('ask-input');
+  const send = document.getElementById('ask-send');
+  let busy = false;
+
+  const scrollDown = () => {
+    thread.scrollTop = thread.scrollHeight;
+  };
+
+  const ask = async (question) => {
+    const text = String(question || '').trim();
+    if (!text || busy) return;
+    busy = true;
+    send.disabled = true;
+    thread.insertAdjacentHTML(
+      'beforeend',
+      `<div class="ask-turn"><div class="ask-q">${esc(text)}</div><div class="ask-a pending" aria-label="Thinking">…</div></div>`
+    );
+    const turn = thread.lastElementChild;
+    const slot = turn.querySelector('.ask-a');
+    scrollDown();
+    try {
+      const result = await api('/api/practice/ask', { method: 'POST', body: { question: text, lang: state.lang } });
+      slot.classList.remove('pending');
+      slot.setAttribute('aria-label', 'Answer');
+      slot.innerHTML = answerHtml(result);
+      if (result.suggestions?.length) {
+        slot.insertAdjacentHTML(
+          'beforeend',
+          `<div class="ask-follow"><span class="label-mini">Ask next</span>${result.suggestions
+            .map((q) => `<button class="chip" type="button" data-ask="${esc(q)}">${esc(q)}</button>`)
+            .join('')}</div>`
+        );
+      }
+      voice.refreshVoiceBoxes(slot);
+    } catch (err) {
+      slot.classList.remove('pending');
+      slot.innerHTML = `<div class="field-error">${errorHtml(err, state.lang, state.user?.email)}</div>`;
+    } finally {
+      busy = false;
+      send.disabled = false;
+      input.value = '';
+      input.focus();
+      scrollDown();
+    }
+  };
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    ask(input.value);
+  });
+  body.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-ask]');
+    if (!chip) return;
+    ask(chip.dataset.ask);
+  });
+
+  input.focus();
 }
