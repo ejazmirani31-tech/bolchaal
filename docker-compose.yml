@@ -1,0 +1,15 @@
+services:
+  bolchaal:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "4173:4173"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4173
+      DB_PATH: /data/bolchaal.db
+    volumes:
+      - bolchaal-data:/data
+
+volumes:
+  bolchaal-data:
