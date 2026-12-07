@@ -279,7 +279,14 @@ function authForm(mode) {
       go('dashboard');
     } catch (err) {
       const fields = err.data?.message?.fields;
-      errBox.textContent = fields?.length ? `Please check: ${fields.join(', ')}` : errorText(err, 'en');
+      if (fields?.length) {
+        errBox.textContent = `Please check: ${fields.join(', ')}`;
+      } else if (err.code === 'inactive') {
+        // A deactivated account still gets the renewal number as a tap-to-call link.
+        errBox.innerHTML = `${esc(errorText(err, 'en'))} <a href="tel:03360758833">Call 03360758833</a>`;
+      } else {
+        errBox.textContent = errorText(err, 'en');
+      }
     } finally {
       btn.disabled = false;
     }

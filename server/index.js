@@ -63,7 +63,11 @@ const MSG = {
   login: { en: 'Please sign in to continue.', ur: 'جاری رکھنے کے لیے سائن اِن کریں۔', sk: 'جاری رکھݨ کیتے سائن اِن کرو۔' },
   admin: { en: 'Only the super admin can do this.', ur: 'یہ صرف سپر ایڈمن کر سکتا ہے۔', sk: 'ایہ صرف سپر ایڈمن کر سڳدے۔' },
   blocked: { en: 'This account is blocked.', ur: 'یہ اکاؤنٹ بلاک ہے۔', sk: 'ایہ کھاتہ بلاک اے۔' },
-  inactive: { en: 'This account is not active. Please contact the administrator.', ur: 'یہ اکاؤنٹ فعال نہیں۔ ایڈمن سے رابطہ کریں۔', sk: 'ایہ کھاتہ فعال کائنی۔ ایڈمن نال رابطہ کرو۔' },
+  inactive: {
+    en: 'This account is not active. To renew your subscription, contact 03360758833.',
+    ur: 'یہ اکاؤنٹ فعال نہیں۔ سبسکرپشن کی تجدید کے لیے 03360758833 پر رابطہ کریں۔',
+    sk: 'ایہ کھاتہ فعال کائنی۔ سبسکرپشن دی تجدید کیتے 03360758833 تے رابطہ کرو۔'
+  },
   upgrade: { en: 'This part needs a paid access from the administrator.', ur: 'اس حصے کے لیے ایڈمن سے پینڈ ایکسس چاہیے۔', sk: 'ایں حصے کیتے ایڈمن تُوں پینڈ ایکسس چاہیدا اے۔' },
   notFound: { en: 'Not found.', ur: 'موجود نہیں۔', sk: 'موجود کائنی۔' },
   validation: { en: 'Please check the information you entered.', ur: 'مہربانی سے درج کردہ معلومات جانچیں۔', sk: 'مہربانی نال لکھی ہوئی معلومات جانچو۔' }
