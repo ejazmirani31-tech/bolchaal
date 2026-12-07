@@ -170,6 +170,15 @@ async function main() {
   const lives = await req('/api/translate', { method: 'POST', body: { text: 'میں لاہور میں رہتا ہوں', lang: 'ur' } });
   check('city sentence translates', lives.data.english === 'I live in Lahore.', lives.data.english);
 
+  const greeting = await req('/api/translate', { method: 'POST', body: { text: 'السلام علیکم', lang: 'ur' } });
+  check('greeting translates', greeting.data.ok === true && /hello/i.test(greeting.data.english || ''), greeting.data.english);
+
+  const namedGreeting = await req('/api/translate', { method: 'POST', body: { text: 'بلو کیسے ہیں آپ', lang: 'ur' } });
+  check('name at the start does not block translation', namedGreeting.data.ok === true && /how are you/i.test(namedGreeting.data.english || ''), namedGreeting.data.english);
+
+  const reordered = await req('/api/translate', { method: 'POST', body: { text: 'کیسے ہیں آپ', lang: 'ur' } });
+  check('reordered greeting translates', reordered.data.ok === true && /how are you/i.test(reordered.data.english || ''), reordered.data.english);
+
   const unsupported = await req('/api/translate', { method: 'POST', body: { text: 'ژژژ قققررر', lang: 'ur' } });
   check('unsupported input is reported honestly', unsupported.data.ok === false && Array.isArray(unsupported.data.suggestions));
 

@@ -202,6 +202,12 @@ const EXTRA_PHRASES = [
   { ur: 'مجھے مدد چاہیے', sk: 'میکوں مدد چاہیدی اے', en: 'I need some help.' },
   { ur: 'کوئی مسئلہ نہیں', sk: 'کوئی مسئلہ کائنی', en: 'That is not a problem.' },
   { ur: 'آپ کیسے ہیں', sk: 'تُساں کیویں ہِیں', en: 'How are you doing?' },
+  { ur: 'کیسے ہیں آپ', sk: 'کیویں ہِیں تُساں', en: 'How are you?' },
+  { ur: 'کیسے ہو تم', sk: 'کیویں ہِیوے تُساں', en: 'How are you?' },
+  { ur: 'السلام علیکم', sk: 'السلام علیکم', en: 'Hello! How are you?' },
+  { ur: 'اسلام علیکم', sk: 'اسلام علیکم', en: 'Hello! How are you?' },
+  { ur: 'سلام علیکم', sk: 'سلام علیکم', en: 'Hello! How are you?' },
+  { ur: 'السلام علیکم ورحمۃ اللہ', sk: 'السلام علیکم', en: 'Hello! How are you?' },
   { ur: 'میں ٹھیک ہوں شکریہ', sk: 'میں ٹھیک ہاں شکریہ', en: "I'm good, thanks." },
   // Everyday sentences people actually say, kept natural rather than literal.
   { ur: 'میں نے آج صبح ناشتہ کیا', sk: 'میں اڄ سویرے ناشتہ کیتا', en: 'I had breakfast this morning.' },
@@ -519,6 +525,10 @@ const PATTERNS = {
       }
     },
     {
+      re: /^(.*) کیسے (ہیں|ہو)$/,
+      build: (m) => (m[1].trim() ? `How is ${objectPhrase(m[1].split(' ').filter(Boolean), 'ur') || m[1]} doing?` : 'How are you?')
+    },
+    {
       re: /^یہ کیا ہے$/,
       build: () => 'What is this?'
     },
@@ -778,6 +788,22 @@ function reorderCopula(mapped) {
   return sentence.charAt(0).toUpperCase() + sentence.slice(1) + '.';
 }
 
+// Is this a word the dictionaries know? Used to spot a name at the edge of a sentence.
+function isKnownWord(word, lang) {
+  const dict = lang === 'sk'
+    ? { ...WORDS_SK, ...ADJ_SK, ...GLOSS_EXTRA_SK }
+    : { ...WORDS_UR, ...ADJ_UR, ...GLOSS_EXTRA_UR };
+  if (dict[word]) return true;
+  const verbs = lang === 'sk' ? VERB_SK : VERB_UR;
+  return Boolean(Object.keys(verbs).find((v) => word === v || word === v + 'ا' || word === v + 'ݨا'));
+}
+
+const NAME_NOTE = {
+  en: 'A name at the start was treated as a greeting, so it is not in the English line.',
+  ur: 'شروع میں نام کو مخاطب سمجھا گیا، اس لیے وہ انگریزی جملے میں نہیں ہے۔',
+  sk: 'شروع اِچ ناں کوں مخاطب سمجھیا ڳیا، ایں سانگے اوہ انگریزی جملے اِچ کائنی۔'
+};
+
 // ---------------------------------------------------------------- public API
 export function translate(input, lang = 'ur', style = 'daily') {
   const text = normalize(input);
@@ -838,6 +864,28 @@ export function translate(input, lang = 'ur', style = 'daily') {
           sk: 'ایہ جملہ گرامر دے اصول تے بݨیا اے۔ لہجہ بدلݨا ہووے تاں لفظ بدل گھنو۔'
         }]
       };
+    }
+  }
+
+  // "بلو، کیسے ہیں آپ؟" — a name or vocative at either edge should not block the
+  // sentence, so translate what is left and greet by name in the English line.
+  if (words.length > 2) {
+    const edge = !isKnownWord(words[0], language) ? 'start' : !isKnownWord(words[words.length - 1], language) ? 'end' : null;
+    if (edge) {
+      const rest = edge === 'start' ? words.slice(1).join(' ') : words.slice(0, -1).join(' ');
+      const inner = translate(rest, language, style);
+      if (inner.ok && inner.english) {
+        const sentence = inner.english.charAt(0).toLowerCase() + inner.english.slice(1);
+        return {
+          ok: true,
+          english: /^(hello|hey|hi)\b/i.test(sentence) ? inner.english : `Hey, ${sentence}`,
+          alternatives: inner.alternatives || [],
+          confidence: 'pattern',
+          source: 'vocative',
+          lessonMatch: false,
+          notes: [NAME_NOTE]
+        };
+      }
     }
   }
 
