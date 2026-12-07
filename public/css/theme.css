@@ -27,6 +27,10 @@
      faintest. --primary / --primary-2 / --accent are the brand greens; the rest
      are status colours used by badges, tests and charts.
 
+     --aurora-*   Atmosphere colours for the moving background mesh and the
+                  iridescent edges on cards. Deep indigo and cyan around the
+                  teal brand, with a violet hint: the "AI product" glow.
+
    NOTE  Super Admin → "Branding & Access" can save a primary and accent colour
    into the database. Those are applied at runtime and override --primary and
    --accent from this file. To make this file the final say, clear the branding
@@ -43,24 +47,24 @@
   --font-ur: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Segoe UI", Tahoma, serif;
 
   /* ---- depth / backgrounds --------------------------------------------- */
-  --bg-0: #021215;
-  --bg-1: #06262b;
-  --bg-2: #0a363c;
-  --bg-3: #0d454b;
+  --bg-0: #04070f;
+  --bg-1: #07131e;
+  --bg-2: #0a2029;
+  --bg-3: #0f303b;
 
   /* ---- glass surfaces --------------------------------------------------- */
-  --glass: rgba(148, 235, 228, 0.055);
-  --glass-strong: rgba(160, 240, 233, 0.085);
-  --glass-soft: rgba(148, 235, 228, 0.03);
-  --glass-deep: rgba(2, 24, 27, 0.42);
-  --line: rgba(168, 240, 233, 0.11);
-  --line-strong: rgba(178, 246, 239, 0.2);
-  --stroke-hi: rgba(255, 255, 255, 0.22);
+  --glass: rgba(151, 240, 233, 0.055);
+  --glass-strong: rgba(163, 242, 236, 0.09);
+  --glass-soft: rgba(148, 235, 228, 0.032);
+  --glass-deep: rgba(3, 16, 24, 0.5);
+  --line: rgba(150, 205, 240, 0.13);
+  --line-strong: rgba(172, 222, 250, 0.23);
+  --stroke-hi: rgba(255, 255, 255, 0.24);
 
   /* ---- text ------------------------------------------------------------- */
-  --text: #eafaf8;
-  --muted: #a6c9c6;
-  --dim: #779c9a;
+  --text: #eef8fb;
+  --muted: #a9c4d2;
+  --dim: #7b95a5;
 
   /* ---- brand & status --------------------------------------------------- */
   --primary: #18b3ac;
@@ -73,27 +77,34 @@
   --danger: #f08a8a;
   --success: #63dcab;
   --warn: #f0bd69;
+
+  /* ---- atmosphere (aurora mesh + iridescent edges) ---------------------- */
+  --aurora-indigo: #6a68f5;
+  --aurora-violet: #a78bfa;
+  --aurora-cyan: #2dd4e8;
+  --aurora-magenta: #e879f9;
+  --ring: rgba(87, 226, 209, 0.5);
 }
 
 [data-theme="light"] {
   /* ---- depth / backgrounds --------------------------------------------- */
-  --bg-0: #eaf5f3;
-  --bg-1: #dcefec;
-  --bg-2: #cde7e4;
+  --bg-0: #eef4fb;
+  --bg-1: #e4edfa;
+  --bg-2: #d6e4f7;
 
   /* ---- glass surfaces --------------------------------------------------- */
   --glass: rgba(255, 255, 255, 0.6);
-  --glass-strong: rgba(255, 255, 255, 0.82);
-  --glass-soft: rgba(255, 255, 255, 0.42);
-  --glass-deep: rgba(255, 255, 255, 0.7);
-  --line: rgba(6, 60, 62, 0.1);
-  --line-strong: rgba(6, 60, 62, 0.2);
+  --glass-strong: rgba(255, 255, 255, 0.85);
+  --glass-soft: rgba(255, 255, 255, 0.44);
+  --glass-deep: rgba(255, 255, 255, 0.72);
+  --line: rgba(10, 52, 74, 0.11);
+  --line-strong: rgba(10, 52, 74, 0.21);
   --stroke-hi: rgba(255, 255, 255, 0.9);
 
   /* ---- text ------------------------------------------------------------- */
-  --text: #05282b;
-  --muted: #3c6a6b;
-  --dim: #5b8483;
+  --text: #061727;
+  --muted: #3f6079;
+  --dim: #5d7b91;
 
   /* ---- brand & status --------------------------------------------------- */
   --primary: #0d8c88;
@@ -103,6 +114,13 @@
   --sky: #2b8bb0;
   --gold: #b07c22;
   --rose: #c05a5a;
+
+  /* ---- atmosphere ------------------------------------------------------- */
+  --aurora-indigo: #6366f1;
+  --aurora-violet: #8b5cf6;
+  --aurora-cyan: #0891b2;
+  --aurora-magenta: #c026d3;
+  --ring: rgba(13, 140, 136, 0.45);
 }
 
 /* Root size: everything measured in rem follows --font-scale. */
