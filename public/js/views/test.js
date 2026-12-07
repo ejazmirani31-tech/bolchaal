@@ -13,7 +13,7 @@ export async function renderTest(view) {
     questions = testData.questions || [];
     results = (statsData.results || []).filter((r) => r.kind === 'custom');
   } catch (err) {
-    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang)}</div><button class="btn" id="retry">Try again</button></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang, state.user?.email)}</div><button class="btn" id="retry">Try again</button></div>`;
     document.getElementById('retry')?.addEventListener('click', () => go('test'));
     return;
   }
@@ -122,7 +122,7 @@ export async function renderTest(view) {
       </div>`;
       toast(`${t('saved')} · ${score}/${total}`, 'success');
     } catch (err) {
-      document.getElementById('test-result').innerHTML = `<div class="note danger">${errorHtml(err, state.lang)}</div>`;
+      document.getElementById('test-result').innerHTML = `<div class="note danger">${errorHtml(err, state.lang, state.user?.email)}</div>`;
       submit.disabled = false;
     }
   });

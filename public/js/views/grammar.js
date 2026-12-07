@@ -10,7 +10,7 @@ export async function renderGrammar(view) {
   try {
     data = await api('/api/grammar');
   } catch (err) {
-    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang)}</div></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang, state.user?.email)}</div></div>`;
     return;
   }
   const done = data.topics.filter((tp) => tp.progress?.status === 'completed').length;
@@ -44,7 +44,7 @@ export async function renderGrammarTopic(view, slug) {
   try {
     data = await api(`/api/grammar/${slug}`);
   } catch (err) {
-    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang)}</div><a class="btn" href="#/grammar">Back to grammar</a></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang, state.user?.email)}</div><a class="btn" href="#/grammar">Back to grammar</a></div>`;
     return;
   }
   const topic = data.topic;

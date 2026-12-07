@@ -283,7 +283,7 @@ function authForm(mode) {
         errBox.textContent = `Please check: ${fields.join(', ')}`;
       } else if (err.code === 'inactive') {
         // A deactivated account gets the renewal number as a WhatsApp link.
-        errBox.innerHTML = errorHtml(err, 'en');
+        errBox.innerHTML = errorHtml(err, 'en', body.email || state.user?.email);
       } else {
         errBox.textContent = errorText(err, 'en');
       }
@@ -356,7 +356,7 @@ async function dashboardView() {
   try {
     [me, course] = await Promise.all([api('/api/me'), api('/api/course')]);
   } catch (err) {
-    view.innerHTML = `<div class="card"><div class="empty">${icon('wifiOff')}<p>${errorHtml(err, state.lang)}</p><button class="btn" id="retry">Try again</button></div></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${icon('wifiOff')}<p>${errorHtml(err, state.lang, state.user?.email)}</p><button class="btn" id="retry">Try again</button></div></div>`;
     document.getElementById('retry')?.addEventListener('click', () => go('dashboard'));
     return;
   }
@@ -886,7 +886,7 @@ async function renderRoute() {
     }
     const view = document.getElementById('view');
     if (view) {
-      view.innerHTML = `<div class="card"><div class="empty">${icon('alert')}<p>${errorHtml(err, state.lang)}</p><button class="btn" id="retry-view">Try again</button></div></div>`;
+      view.innerHTML = `<div class="card"><div class="empty">${icon('alert')}<p>${errorHtml(err, state.lang, state.user?.email)}</p><button class="btn" id="retry-view">Try again</button></div></div>`;
       document.getElementById('retry-view')?.addEventListener('click', () => window.dispatchEvent(new HashChangeEvent('hashchange')));
     }
   }

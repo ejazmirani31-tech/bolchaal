@@ -10,7 +10,7 @@ export async function renderProfile(view) {
   try {
     [me, stats] = await Promise.all([api('/api/me'), api('/api/stats')]);
   } catch (err) {
-    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang)}</div></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang, state.user?.email)}</div></div>`;
     return;
   }
   state.user = me.user;

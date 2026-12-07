@@ -14,7 +14,7 @@ export async function renderCourse(view) {
   try {
     data = await api('/api/course');
   } catch (err) {
-    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang)}</div></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang, state.user?.email)}</div></div>`;
     return;
   }
   const levels = state.boot?.levels || [];
@@ -91,7 +91,7 @@ export async function renderLesson(view, dayNum) {
         <a class="btn primary" href="#/course">Back to the course</a></div></div>`;
       return;
     }
-    view.innerHTML = `<div class="card"><div class="empty">${icon('alert')}<p>${errorHtml(err, state.lang)}</p><a class="btn" href="#/course">Back to course</a></div></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${icon('alert')}<p>${errorHtml(err, state.lang, state.user?.email)}</p><a class="btn" href="#/course">Back to course</a></div></div>`;
     return;
   }
   const day = data.day;

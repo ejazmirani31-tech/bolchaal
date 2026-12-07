@@ -47,10 +47,18 @@ export function errorText(err, lang = 'en') {
   return lang === 'ur' ? 'کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔' : lang === 'sk' ? 'کُجھ غلط تھی ڳیا۔ ولا کوشش کرو۔' : 'Something went wrong. Please try again.';
 }
 
+// The renewal chat opens with the account email so the owner knows who is asking.
+function renewalHref(email) {
+  const address = String(email || '').trim();
+  if (!address) return RENEWAL_WHATSAPP;
+  const text = `Assalam o Alaikum. My BOL CHAAL account is not active and I want to renew my subscription. My account email is ${address}.`;
+  return `${RENEWAL_WHATSAPP}?text=${encodeURIComponent(text)}`;
+}
+
 // errorText escaped for innerHTML, with the renewal number linked to WhatsApp.
-export function errorHtml(err, lang = 'en') {
+export function errorHtml(err, lang = 'en', email = '') {
   return esc(errorText(err, lang)).replace(
     new RegExp(RENEWAL_NUMBER, 'g'),
-    `<a class="renewal-link" href="${RENEWAL_WHATSAPP}" target="_blank" rel="noopener">${RENEWAL_NUMBER}</a>`
+    `<a class="renewal-link" href="${esc(renewalHref(email))}" target="_blank" rel="noopener">${RENEWAL_NUMBER}</a>`
   );
 }

@@ -137,7 +137,7 @@ export async function renderTranslate(view) {
       wireResult(resultArea, data);
       saveHistory(text, data.english || '', data.ok);
     } catch (err) {
-      resultArea.innerHTML = `<div class="note danger">${errorHtml(err, state.lang)}</div>`;
+      resultArea.innerHTML = `<div class="note danger">${errorHtml(err, state.lang, state.user?.email)}</div>`;
     } finally {
       btn.disabled = false;
       btn.innerHTML = `${icon('sparkles')} Translate to English`;

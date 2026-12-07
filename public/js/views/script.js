@@ -70,7 +70,7 @@ export async function renderScript(view) {
       await loadList();
       toast(`${data.lessons.length} lessons created`, 'success');
     } catch (err) {
-      status.innerHTML = `<div class="note danger">${errorHtml(err, state.lang)}</div>`;
+      status.innerHTML = `<div class="note danger">${errorHtml(err, state.lang, state.user?.email)}</div>`;
     } finally {
       btn.disabled = false;
       btn.innerHTML = `${icon('sparkles')} Build my course`;
@@ -111,7 +111,7 @@ export async function renderScript(view) {
         })
       );
     } catch (err) {
-      box.innerHTML = `<div class="empty">${errorHtml(err, state.lang)}</div>`;
+      box.innerHTML = `<div class="empty">${errorHtml(err, state.lang, state.user?.email)}</div>`;
     }
   }
 
@@ -169,7 +169,7 @@ export async function renderScriptCourse(view, id) {
   try {
     data = await api(`/api/script-courses/${id}`);
   } catch (err) {
-    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang)}</div><a class="btn" href="#/script">Back</a></div>`;
+    view.innerHTML = `<div class="card"><div class="empty">${errorHtml(err, state.lang, state.user?.email)}</div><a class="btn" href="#/script">Back</a></div>`;
     return;
   }
   const course = data.course;
