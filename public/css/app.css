@@ -1414,6 +1414,13 @@ table.tbl tbody tr:hover td { background: var(--glass-soft); }
     rgba(2, 22, 25, 0.72);
   border-right-color: rgba(87, 226, 209, 0.18);
 }
+/* The admin shell kept its dark glass on a light page, leaving --muted nav
+   labels unreadable; match the normal sidebar in light theme instead. */
+[data-theme="light"] .admin-mode .sidebar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.36)), rgba(230, 245, 242, 0.62);
+  border-right-color: var(--line-strong);
+}
+[data-theme="light"] .admin-mode .nav-item.active { color: #04302f; }
 .admin-mode .main { max-width: 1480px; }
 .admin-mode .topbar {
   border-color: rgba(244, 207, 146, 0.22);
