@@ -282,8 +282,11 @@ function authForm(mode) {
       if (fields?.length) {
         errBox.textContent = `Please check: ${fields.join(', ')}`;
       } else if (err.code === 'inactive') {
-        // A deactivated account still gets the renewal number as a tap-to-call link.
-        errBox.innerHTML = `${esc(errorText(err, 'en'))} <a href="tel:03360758833">Call 03360758833</a>`;
+        // A deactivated account gets the renewal number, and tapping it opens WhatsApp.
+        errBox.innerHTML = esc(errorText(err, 'en')).replace(
+          /03360758833/g,
+          '<a href="https://wa.me/923360758833" target="_blank" rel="noopener">03360758833</a>'
+        );
       } else {
         errBox.textContent = errorText(err, 'en');
       }
