@@ -342,7 +342,15 @@ function originOk(req) {
   if (!origin) return true;
   try {
     const o = new URL(origin);
-    return o.host === req.headers.get('host') || o.hostname === 'localhost' || o.hostname === '127.0.0.1';
+    // Behind a reverse proxy (Cloudflare tunnel, Vercel rewrite) the Host header is the
+    // proxy's host, so the original host the browser asked for is compared as well.
+    const forwardedHost = String(req.headers.get('x-forwarded-host') || '').split(',')[0].trim();
+    return (
+      o.host === req.headers.get('host') ||
+      (forwardedHost !== '' && o.host === forwardedHost) ||
+      o.hostname === 'localhost' ||
+      o.hostname === '127.0.0.1'
+    );
   } catch {
     return false;
   }
