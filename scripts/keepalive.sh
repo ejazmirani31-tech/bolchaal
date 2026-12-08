@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Keeps bolchaal-ipeo.vercel.app reachable without a paid host.
+#
+# The live site's /api goes through a Cloudflare quick tunnel that points at the
+# Bun server on this machine. Quick tunnels die on their own (sleep, Wi-Fi drop,
+# Cloudflare recycling the host) and each restart gets a new hostname, which is
+# why the site suddenly says "Cannot reach the server". This loop:
+#   1. restarts the Bun server if 127.0.0.1:4173 stops answering,
+#   2. restarts cloudflared if the tunnel stops answering,
+#   3. repoints vercel.json (and pushes it) when the tunnel hostname changed.
+#
+#   bash scripts/keepalive.sh            # check every 60 seconds
+#   bash scripts/keepalive.sh 120        # check every 2 minutes
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+INTERVAL="${1:-60}"
+PORT="${PORT:-4173}"
+CLOUDFLARED="${CLOUDFLARED:-/c/Users/Ejaz Mirani/AppData/Local/Temp/cloudflared.exe}"
+TUNNEL_LOG="${TUNNEL_LOG:-/tmp/bolchaal-tunnel.log}"
+SERVER_LOG="${SERVER_LOG:-/tmp/bolchaal-server.log}"
+TUNNEL_PID_FILE="/tmp/bolchaal-tunnel.pid"
+
+log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
+healthy() { curl -fsS -o /dev/null --max-time 10 "$1/api/health" 2>/dev/null; }
+
+# --- the app server ---------------------------------------------------------
+server_pid() { netstat -ano 2>/dev/null | grep ":$PORT " | grep -i listening | awk '{print $NF}' | head -1; }
+
+ensure_server() {
+  if healthy "http://127.0.0.1:$PORT"; then return 0; fi
+  local pid; pid="$(server_pid)"
+  if [ -n "$pid" ]; then
+    # The port is open but not answering: give it one chance, then replace it.
+    sleep 3
+    healthy "http://127.0.0.1:$PORT" && return 0
+    log "server on port $PORT is stuck (pid $pid) — restarting"
+    taskkill //F //PID "$pid" >/dev/null 2>&1
+  else
+    log "server is down — starting it"
+  fi
+  ( HOST=127.0.0.1 PORT="$PORT" nohup bun run server/index.js > "$SERVER_LOG" 2>&1 < /dev/null & ) 
+  for _ in $(seq 1 20); do
+    healthy "http://127.0.0.1:$PORT" && { log "server is up"; return 0; }
+    sleep 1
+  done
+  log "server did not come back — see $SERVER_LOG"
+  return 1
+}
+
+# --- the tunnel -------------------------------------------------------------
+tunnel_url() { grep -o "https://[a-z0-9-]*\.trycloudflare\.com" "$TUNNEL_LOG" 2>/dev/null | tail -1; }
+
+tunnel_pids() {
+  tasklist //FI "IMAGENAME eq cloudflared.exe" //FO CSV //NH 2>/dev/null \
+    | awk -F'","' '{print $2}' | tr -d '"' | grep -E '^[0-9]+$' || true
+}
+
+stop_tunnel() {
+  local pids; pids="$(tunnel_pids)"
+  [ -n "$pids" ] && log "stopping cloudflared $pids" && echo "$pids" | xargs -r -n1 taskkill //F //PID >/dev/null 2>&1
+  rm -f "$TUNNEL_PID_FILE"
+}
+
+start_tunnel() {
+  [ -x "$CLOUDFLARED" ] || { log "cloudflared not found at $CLOUDFLARED"; return 1; }
+  : > "$TUNNEL_LOG"
+  ( "$CLOUDFLARED" tunnel --url "http://127.0.0.1:$PORT" --no-autoupdate > "$TUNNEL_LOG" 2>&1 & echo $! > "$TUNNEL_PID_FILE" )
+  local url=""
+  for _ in $(seq 1 40); do
+    url="$(tunnel_url)"
+    [ -n "$url" ] && break
+    sleep 1
+  done
+  [ -n "$url" ] || { log "tunnel did not report a host — see $TUNNEL_LOG"; return 1; }
+  for _ in $(seq 1 20); do
+    healthy "$url" && { log "tunnel is up at $url"; return 0; }
+    sleep 2
+  done
+  log "tunnel host $url is not answering yet"
+  return 1
+}
+
+# Points the Vercel proxy at the current tunnel host (a no-op when unchanged).
+point_vercel() {
+  local url="$1" current
+  current="$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' vercel.json 2>/dev/null | head -1)"
+  [ "$current" = "$url" ] && return 0
+  log "repointing the Vercel proxy: ${current:-none} -> $url"
+  bash scripts/point-vercel.sh "$url" >/tmp/bolchaal-point.log 2>&1 \
+    && log "proxy repointed and pushed (Vercel needs ~40s to redeploy)" \
+    || log "repoint failed — see /tmp/bolchaal-point.log"
+}
+
+# --- loop -------------------------------------------------------------------
+log "keeping BOL CHAAL alive every ${INTERVAL}s"
+while true; do
+  ensure_server || true
+  URL="$(tunnel_url)"
+  if [ -z "$URL" ] || ! healthy "$URL"; then
+    log "tunnel is not answering — restarting it"
+    stop_tunnel
+    start_tunnel || true
+    URL="$(tunnel_url)"
+  fi
+  [ -n "$URL" ] && point_vercel "$URL"
+  sleep "$INTERVAL"
+done
