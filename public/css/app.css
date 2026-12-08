@@ -965,14 +965,14 @@ img { max-width: 100%; }
 .tutor-status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px rgba(99, 220, 171, 0.18); }
 .tutor-thread {
   display: flex; flex-direction: column; gap: 14px;
-  max-height: 34rem; overflow-y: auto; overscroll-behavior: contain;
+  max-height: 34rem; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
   padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass-soft);
 }
 .tutor-thread:empty { display: none; }
-.tutor-turn { display: flex; gap: 10px; align-items: flex-start; }
+.tutor-turn { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
 .tutor-turn.learner { justify-content: flex-end; }
 .tutor-a {
-  max-width: min(92%, 46rem); padding: 14px;
+  flex: 1 1 0; min-width: 0; max-width: min(92%, 46rem); padding: 14px;
   border-radius: 16px 16px 16px 4px; border: 1px solid var(--line); background: var(--glass);
 }
 .tutor-a .en { margin-top: 8px; font-size: 1.0625rem; font-weight: 600; line-height: 1.5; color: var(--text); }
@@ -981,7 +981,7 @@ img { max-width: 100%; }
 .tutor-a .sk { margin-top: 4px; font-family: var(--font-ur); font-size: 1rem; direction: rtl; text-align: right; color: var(--dim); line-height: 2.2; }
 .tutor-a.pending { color: var(--dim); font-size: 1.25rem; letter-spacing: 0.12em; }
 .tutor-you {
-  max-width: 85%; padding: 10px 14px; border-radius: 16px 16px 4px 16px;
+  flex: 0 1 auto; min-width: 0; max-width: 85%; padding: 10px 14px; border-radius: 16px 16px 4px 16px;
   border: 1px solid var(--line-strong); background: var(--glass-strong);
   color: var(--text); font-size: 0.9375rem; line-height: 1.5; overflow-wrap: anywhere;
 }

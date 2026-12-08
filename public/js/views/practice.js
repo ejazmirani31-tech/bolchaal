@@ -39,7 +39,7 @@ export async function renderPractice(view, mode = 'listen') {
     .map((c) => `<option value="${esc(c.key)}" ${context === c.key ? 'selected' : ''}>${esc(localized(c.label))}</option>`)
     .join('');
   const filterHtml =
-    active === 'ask'
+    active === 'ask' || active === 'tutor'
       ? ''
       : active === 'conversation'
         ? `<select class="select" id="context-filter" style="min-width:170px">
@@ -439,7 +439,10 @@ async function renderTutor(body) {
     voice.refreshVoiceBoxes(turn);
     if (res.lesson?.id) lessonId = res.lesson.id;
     if (res.chips?.length) {
-      turn.insertAdjacentHTML(
+      // Keep the chips inside the message bubble: as a sibling of the bubble they
+      // stole its width and left a horizontal scrollbar in the thread on phones.
+      const bubble = turn.querySelector('.tutor-a');
+      bubble?.insertAdjacentHTML(
         'beforeend',
         `<div class="ask-follow"><span class="label-mini">Try next</span>${res.chips
           .map((c) => `<button class="chip" type="button" data-tutor-chip="${esc(c)}">${esc(c)}</button>`)
