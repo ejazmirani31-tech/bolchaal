@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS users (
   voice TEXT NOT NULL DEFAULT '',
   rate REAL NOT NULL DEFAULT 1,
   theme TEXT NOT NULL DEFAULT 'dark',
+  tutor_photo TEXT,
+  bg_color TEXT,
+  text_color TEXT,
   created_at TEXT NOT NULL,
   last_login TEXT
 );
@@ -142,6 +145,13 @@ CREATE INDEX IF NOT EXISTS idx_progress_user ON progress(user_id, kind);
 CREATE INDEX IF NOT EXISTS idx_activity_user ON activity(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_results_user ON results(user_id, created_at);
 `);
+
+// Databases created before the tutor photo existed get the column added in place,
+// so no existing account or record is lost.
+const userColumns = db.query('PRAGMA table_info(users)').all().map((c) => c.name);
+if (!userColumns.includes('tutor_photo')) db.exec('ALTER TABLE users ADD COLUMN tutor_photo TEXT');
+if (!userColumns.includes('bg_color')) db.exec('ALTER TABLE users ADD COLUMN bg_color TEXT');
+if (!userColumns.includes('text_color')) db.exec('ALTER TABLE users ADD COLUMN text_color TEXT');
 
 export const now = () => new Date().toISOString();
 

@@ -72,6 +72,46 @@ export function applyBrandColors(colors) {
 export function applyBranding(app) {
   if (!app) return;
   applyBrandColors(app.colors);
+  applyUserAppearance(state.user);
+}
+
+// ---- personal appearance --------------------------------------------------
+// A learner can pick their own background and font colour in Settings. It is
+// saved on their account and overrides the theme (and the admin brand colours)
+// only for them. Empty means "keep the theme".
+const hex6 = (v) => (/^#[0-9a-fA-F]{6}$/.test(String(v || '').trim()) ? String(v).trim().toLowerCase() : '');
+
+function mixHex(a, b, t) {
+  const pa = /^#([0-9a-f]{6})$/i.exec(a);
+  const pb = /^#([0-9a-f]{6})$/i.exec(b);
+  if (!pa || !pb) return '';
+  const n = (s) => parseInt(s, 16);
+  const mix = (x, y) => Math.round(x + (y - x) * t);
+  const av = n(pa[1]);
+  const bv = n(pb[1]);
+  return `#${[mix((av >> 16) & 255, (bv >> 16) & 255), mix((av >> 8) & 255, (bv >> 8) & 255), mix(av & 255, bv & 255)]
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+export function applyUserAppearance(user) {
+  const root = document.documentElement;
+  const bg = hex6(user?.bgColor);
+  const text = hex6(user?.textColor);
+  if (bg) {
+    const dark = (parseInt(bg.slice(1, 3), 16) * 0.299 + parseInt(bg.slice(3, 5), 16) * 0.587 + parseInt(bg.slice(5, 7), 16) * 0.114) < 140;
+    root.style.setProperty('--bg-0', bg);
+    root.style.setProperty('--bg-1', shade(bg, dark ? 0.06 : -0.03));
+    root.style.setProperty('--bg-2', shade(bg, dark ? 0.12 : -0.07));
+  }
+  if (text) {
+    root.style.setProperty('--text', text);
+    const base = bg || hex6(getComputedStyle(root).getPropertyValue('--bg-0')) || (state.theme === 'light' ? '#eef4fb' : '#04070f');
+    const muted = mixHex(text, base, 0.32);
+    const dim = mixHex(text, base, 0.48);
+    if (muted) root.style.setProperty('--muted', muted);
+    if (dim) root.style.setProperty('--dim', dim);
+  }
 }
 
 export function applyLang(lang) {
@@ -109,6 +149,7 @@ export async function refreshBoot() {
     state.lang = storedLang === 'sk' ? 'sk' : 'ur';
   }
   applyBranding(boot.app);
+  applyUserAppearance(boot.user);
   return boot;
 }
 

@@ -95,7 +95,7 @@ async function main() {
   check('bootstrap is public', boot.status === 200 && boot.data.registrationOpen === true);
   check('bootstrap advertises admin setup', boot.data.adminSetupPending === true);
   check('bootstrap exposes both languages', boot.data.languages.length === 2);
-  check('practice modes exposed', boot.data.practiceModes.includes('ask') && boot.data.practiceModes.length === 8);
+  check('practice modes exposed', boot.data.practiceModes.includes('ask') && boot.data.practiceModes.includes('tutor') && boot.data.practiceModes.length === 9);
 
   // ---------------------------------------------------------------- registration
   const weak = await req('/api/auth/register', { method: 'POST', body: { name: 'A', email: 'bad', password: '123' } });
@@ -127,6 +127,13 @@ async function main() {
   check('profile updates persist', patch.status === 200 && patch.data.user.lang === 'sk' && patch.data.user.name === 'Ali Learner');
   const badLang = await req('/api/me', { method: 'PATCH', body: { lang: 'fr' } });
   check('rejects unknown language', badLang.status === 400);
+
+  const colors = await req('/api/me', { method: 'PATCH', body: { bgColor: '#F2A7D5', textColor: '#101828' } });
+  check('saves a personal background and font colour', colors.status === 200 && colors.data.user.bgColor === '#F2A7D5' && colors.data.user.textColor === '#101828');
+  const badUserColor = await req('/api/me', { method: 'PATCH', body: { bgColor: 'pink' } });
+  check('rejects a non-hex colour', badUserColor.status === 400);
+  const clearColors = await req('/api/me', { method: 'PATCH', body: { bgColor: '', textColor: '' } });
+  check('clears personal colours back to the theme', clearColors.data.user.bgColor === '' && clearColors.data.user.textColor === '');
 
   // ---------------------------------------------------------------- translation
   const saraiki = await req('/api/translate', { method: 'POST', body: { text: 'میکوں اج دفتر جانا اے۔', lang: 'sk', style: 'daily' } });
@@ -234,6 +241,25 @@ async function main() {
   check('practice agent understands an Urdu question', askedUrdu.status === 200 && askedUrdu.data.answer.en.length > 0);
   const unknown = await req('/api/practice/ask', { method: 'POST', body: { question: 'What is the capital of France?', lang: 'ur' } });
   check('practice agent is honest when it does not know', unknown.status === 200 && unknown.data.kind === 'none');
+
+  // ---------------------------------------------------------------- AI tutor
+  const tutorIntro = await req('/api/tutor');
+  check('tutor introduces herself', tutorIntro.status === 200 && tutorIntro.data.tutor.name === 'Miss Sana' && tutorIntro.data.lesson?.id === 'greetings');
+  const taught = await req('/api/tutor', { method: 'POST', body: { message: 'teach me', lang: 'ur' } });
+  check('tutor teaches a three-point lesson', taught.status === 200 && taught.data.kind === 'lesson' && taught.data.lesson.points.length === 3);
+  const fixed = await req('/api/tutor', { method: 'POST', body: { message: 'I am agree with you', lang: 'ur' } });
+  check('tutor corrects a grammar mistake', fixed.data.kind === 'correction' && fixed.data.correction.better === 'I agree');
+  const tutorQuiz = await req('/api/tutor', { method: 'POST', body: { message: 'quiz me', lang: 'ur' } });
+  check('tutor sets a quiz', tutorQuiz.data.kind === 'quiz' && tutorQuiz.data.quiz?.options?.length === 3);
+  const urduTutor = await req('/api/tutor', { method: 'POST', body: { message: 'میں ٹھیک ہوں', lang: 'ur' } });
+  check('tutor understands Urdu', urduTutor.data.kind === 'translate' && /fine/i.test(urduTutor.data.reply.en));
+  const badPhoto = await req('/api/tutor/photo', { method: 'PATCH', body: { photo: 'not-an-image' } });
+  check('rejects a non-image teacher photo', badPhoto.status === 400);
+  const photo = 'data:image/jpeg;base64,' + 'A'.repeat(200);
+  const savedPhoto = await req('/api/tutor/photo', { method: 'PATCH', body: { photo } });
+  check('saves a custom teacher photo', savedPhoto.status === 200 && savedPhoto.data.user.tutorPhoto === photo);
+  const clearedPhoto = await req('/api/tutor/photo', { method: 'PATCH', body: { photo: '' } });
+  check('clears the teacher photo', clearedPhoto.status === 200 && clearedPhoto.data.user.tutorPhoto === '');
 
   const test = await req('/api/test?size=10');
   check('mixed test generates questions', test.status === 200 && test.data.questions.length === 10);

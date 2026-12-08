@@ -14,7 +14,8 @@ const MODES = [
   { key: 'sentence', label: 'Sentence Practice', icon: 'pen', instruction: 'sentenceInstruction' },
   { key: 'conversation', label: 'Conversation Practice', icon: 'message', instruction: 'conversationInstruction' },
   { key: 'pronunciation', label: 'Pronunciation', icon: 'volume', instruction: 'pronunciationInstruction' },
-  { key: 'ask', label: 'Ask & Answer', icon: 'message', instruction: 'askInstruction' }
+  { key: 'ask', label: 'Ask & Answer', icon: 'message', instruction: 'askInstruction' },
+  { key: 'tutor', label: 'AI Tutor', icon: 'user', instruction: 'tutorInstruction' }
 ];
 
 function hashQuery() {
@@ -69,6 +70,10 @@ export async function renderPractice(view, mode = 'listen') {
   });
 
   const body = document.getElementById('practice-body');
+  if (active === 'tutor') {
+    await renderTutor(body);
+    return;
+  }
   let data;
   try {
     data = await api(`/api/practice/${active}?${qs.toString()}`);
@@ -300,6 +305,288 @@ function wireItems(root, mode, items) {
       if (exact) toast(t('correct'), 'success');
     })
   );
+}
+
+// ---------------------------------------------------------------- AI tutor
+// A teacher the learner can talk to. Every answer comes from the server-side
+// teaching engine (lessons, corrections, quizzes) — hand-written content, no
+// cloud AI, no cost. The learner may put their own photo on her face.
+function tutorFace(size = '') {
+  const photo = state.user?.tutorPhoto;
+  if (photo) return `<div class="tutor-face ${size}"><img src="${esc(photo)}" alt="Teacher" /></div>`;
+  return `<div class="tutor-face ${size}"><span>MS</span></div>`;
+}
+
+function tutorLessonHtml(lesson) {
+  if (!lesson) return '';
+  return `<div class="tutor-lesson">
+    <div class="tutor-lesson-head"><span class="badge primary">Lesson</span><b>${esc(localized(lesson.title))}</b></div>
+    <p class="small muted">${esc(localized(lesson.goal))}</p>
+    <ol class="tutor-points">${(lesson.points || []).map((p) => `<li>${esc(localized(p))}</li>`).join('')}</ol>
+    <div class="tutor-examples">${(lesson.examples || [])
+      .map(
+        (ex) => `<div class="tutor-example">
+          <div class="en">${esc(ex.en)}</div>
+          <div class="ur">${esc(ex.ur || '')}</div>
+          <div class="sk">${esc(ex.sk || '')}</div>
+          <div class="mt-1">${voice.voiceControls(ex.en, '', { compact: true, label: 'Listen' })}</div>
+        </div>`
+      )
+      .join('')}</div>
+    <div class="tutor-task"><span class="label-mini">Your turn</span><div>${esc(localized(lesson.task))}</div></div>
+  </div>`;
+}
+
+function tutorQuizHtml(quiz) {
+  if (!quiz) return '';
+  return `<div class="tutor-quiz" data-answer="${quiz.answer}">
+    <div class="tutor-quiz-q">${esc(localized(quiz.prompt))}</div>
+    <div class="tutor-options">${quiz.options
+      .map((o, i) => `<button class="tutor-option" type="button" data-quiz-option="${i}">${esc(o)}</button>`)
+      .join('')}</div>
+    <div class="tutor-why hidden">${esc(localized(quiz.why))}</div>
+  </div>`;
+}
+
+function tutorReplyHtml(res) {
+  const parts = [];
+  if (res.heard) parts.push(`<div class="ask-heard">You said it in English as: “${esc(res.heard)}”</div>`);
+  if (res.correction) {
+    parts.push(`<div class="tutor-fix">
+      <div class="tutor-fix-row"><span class="label-mini">You said</span><span class="tutor-said">${esc(res.correction.said)}</span></div>
+      <div class="tutor-fix-row"><span class="label-mini">Say this</span><span class="tutor-better">${esc(res.correction.better)}</span></div>
+      <p class="small muted">Why: ${esc(localized(res.correction.why))}</p>
+    </div>`);
+  }
+  if (res.reply?.en) {
+    parts.push(`<div class="en">${esc(res.reply.en)}</div>`);
+    parts.push(`<div class="ur">${esc(res.reply.ur || '')}</div>`);
+    parts.push(`<div class="sk">${esc(res.reply.sk || '')}</div>`);
+  }
+  if (res.drill?.en) {
+    parts.push(`<div class="tutor-drill"><span class="label-mini">Say it with me</span><div class="en">${esc(res.drill.en)}</div>
+      <div class="mt-1">${voice.voiceControls(res.drill.en, '', { compact: true, label: 'Listen' })}</div></div>`);
+  }
+  if (res.lesson) parts.push(tutorLessonHtml(res.lesson));
+  if (res.quiz) parts.push(tutorQuizHtml(res.quiz));
+  if (res.question?.en) parts.push(`<div class="tutor-q">${esc(localized(res.question))}</div>`);
+  return parts.join('');
+}
+
+async function renderTutor(body) {
+  let start;
+  try {
+    start = await api(`/api/tutor?lang=${state.lang}`);
+  } catch (err) {
+    body.innerHTML = `<div class="empty">${icon('wifiOff')}<p>${errorHtml(err, state.lang, state.user?.email)}</p></div>`;
+    return;
+  }
+
+  body.innerHTML = `
+    <div class="tutor-shell">
+      <div class="tutor-head">
+        <div id="tutor-face-slot">${tutorFace('lg')}</div>
+        <div class="grow">
+          <div class="tutor-name">${esc(start.tutor?.name || 'Miss Sana')}</div>
+          <div class="small muted">${esc(localized(start.tutor?.title))}</div>
+          <div class="tutor-status"><span class="dot"></span> online · talks with you, corrects you, sets practice</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn sm ghost" id="tutor-photo-btn" type="button">${icon('image')} Change photo</button>
+          <button class="btn sm ghost ${state.user?.tutorPhoto ? '' : 'hidden'}" id="tutor-photo-clear" type="button">Remove</button>
+        </div>
+        <input type="file" id="tutor-photo-file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+      </div>
+      <div class="ask-note">
+        <p class="small muted">She teaches from lessons written for this course and runs on this server — no cloud AI, no cost. She is an app tutor, not a live person. Put your own photo on her face any time.</p>
+      </div>
+      <div class="tutor-thread" id="tutor-thread" role="log" aria-live="polite" aria-label="Lesson conversation"></div>
+      <div class="chip-row" id="tutor-chips">
+        ${(start.chips || []).map((c) => `<button class="chip" type="button" data-tutor-chip="${esc(c)}">${esc(c)}</button>`).join('')}
+      </div>
+      <form class="ask-form" id="tutor-form">
+        <label class="ask-label" for="tutor-input">Talk to your teacher</label>
+        <div class="ask-input-row">
+          <input class="input grow" id="tutor-input" maxlength="300" autocomplete="off" enterkeyhint="send"
+            placeholder="Say hello, ask “teach me”, or write a sentence you want to fix" />
+          <button class="btn primary" type="submit" id="tutor-send">${icon('message')} Send</button>
+        </div>
+        <span class="field-hint">English or Urdu. She will correct your English, explain why, and give you a sentence to say aloud.</span>
+      </form>
+    </div>`;
+
+  const thread = document.getElementById('tutor-thread');
+  const form = document.getElementById('tutor-form');
+  const input = document.getElementById('tutor-input');
+  const send = document.getElementById('tutor-send');
+  let busy = false;
+  let lessonId = start.lesson?.id || null;
+
+  const scrollDown = () => {
+    thread.scrollTop = thread.scrollHeight;
+  };
+
+  const addTeacher = (res) => {
+    thread.insertAdjacentHTML(
+      'beforeend',
+      `<div class="tutor-turn">
+        ${tutorFace('sm')}
+        <div class="tutor-a">${tutorReplyHtml(res)}</div>
+      </div>`
+    );
+    const turn = thread.lastElementChild;
+    wireQuiz(turn);
+    voice.refreshVoiceBoxes(turn);
+    if (res.lesson?.id) lessonId = res.lesson.id;
+    if (res.chips?.length) {
+      turn.insertAdjacentHTML(
+        'beforeend',
+        `<div class="ask-follow"><span class="label-mini">Try next</span>${res.chips
+          .map((c) => `<button class="chip" type="button" data-tutor-chip="${esc(c)}">${esc(c)}</button>`)
+          .join('')}</div>`
+      );
+    }
+    scrollDown();
+  };
+
+  const addLearner = (text) => {
+    thread.insertAdjacentHTML('beforeend', `<div class="tutor-turn learner"><div class="tutor-you">${esc(text)}</div></div>`);
+    scrollDown();
+  };
+
+  function wireQuiz(root) {
+    const quiz = root.querySelector('.tutor-quiz');
+    if (!quiz) return;
+    const answer = Number(quiz.dataset.answer);
+    const options = quiz.querySelectorAll('[data-quiz-option]');
+    options.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        if (quiz.dataset.done) return;
+        quiz.dataset.done = '1';
+        const picked = Number(btn.dataset.quizOption);
+        options.forEach((b, i) => {
+          b.disabled = true;
+          if (i === answer) b.classList.add('correct');
+          else if (i === picked) b.classList.add('wrong');
+        });
+        quiz.querySelector('.tutor-why')?.classList.remove('hidden');
+        quiz.insertAdjacentHTML(
+          'beforeend',
+          `<div class="tutor-quiz-say ${picked === answer ? 'good' : ''}">${esc(
+            picked === answer ? 'That is right. Say the full sentence out loud once.' : 'Close — the highlighted one is the natural choice. Say it out loud now.'
+          )}</div>`
+        );
+        scrollDown();
+      })
+    );
+  }
+
+  const say = async (message) => {
+    const text = String(message || '').trim();
+    if (!text || busy) return;
+    busy = true;
+    send.disabled = true;
+    addLearner(text);
+    thread.insertAdjacentHTML(
+      'beforeend',
+      `<div class="tutor-turn" id="tutor-pending">${tutorFace('sm')}<div class="tutor-a pending" aria-label="Teacher is replying">…</div></div>`
+    );
+    scrollDown();
+    const pending = document.getElementById('tutor-pending');
+    try {
+      const res = await api('/api/tutor', { method: 'POST', body: { message: text, lang: state.lang, lessonId } });
+      pending.remove();
+      addTeacher(res);
+    } catch (err) {
+      pending.remove();
+      thread.insertAdjacentHTML('beforeend', `<div class="tutor-turn"><div class="tutor-a"><div class="field-error">${errorHtml(err, state.lang, state.user?.email)}</div></div></div>`);
+    } finally {
+      busy = false;
+      send.disabled = false;
+      input.value = '';
+      input.focus();
+      scrollDown();
+    }
+  };
+
+  addTeacher({
+    reply: start.intro,
+    lesson: start.lesson,
+    question: { en: 'Say hello, or say “teach me” and we start the first lesson.' },
+    chips: start.chips
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    say(input.value);
+  });
+  body.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-tutor-chip]');
+    if (chip) say(chip.dataset.tutorChip);
+  });
+
+  // Teacher photo — resized in the browser, stored with the account.
+  const photoBtn = document.getElementById('tutor-photo-btn');
+  const photoFile = document.getElementById('tutor-photo-file');
+  const photoClear = document.getElementById('tutor-photo-clear');
+  const paintFace = () => {
+    const slot = document.getElementById('tutor-face-slot');
+    if (slot) slot.innerHTML = tutorFace('lg');
+    photoClear?.classList.toggle('hidden', !state.user?.tutorPhoto);
+  };
+  photoBtn?.addEventListener('click', () => photoFile.click());
+  photoFile?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return toast('Please choose an image file.', 'error');
+    try {
+      const photo = await resizeTutorPhoto(file, 400);
+      const res = await api('/api/tutor/photo', { method: 'PATCH', body: { photo } });
+      state.user = res.user;
+      paintFace();
+      thread.querySelectorAll('.tutor-turn .tutor-face').forEach((el) => {
+        el.outerHTML = tutorFace('sm');
+      });
+      toast('Teacher photo saved', 'success');
+    } catch (err) {
+      toast(errorText(err, state.lang), 'error');
+    } finally {
+      photoFile.value = '';
+    }
+  });
+  photoClear?.addEventListener('click', async () => {
+    try {
+      const res = await api('/api/tutor/photo', { method: 'PATCH', body: { photo: '' } });
+      state.user = res.user;
+      paintFace();
+      toast('Teacher photo removed', 'success');
+    } catch (err) {
+      toast(errorText(err, state.lang), 'error');
+    }
+  });
+
+  input.focus();
+}
+
+function resizeTutorPhoto(file, max) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('read_failed'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('decode_failed'));
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.86));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 // ---------------------------------------------------------------- practice agent

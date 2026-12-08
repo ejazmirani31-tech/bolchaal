@@ -529,6 +529,28 @@ const PATTERNS = {
       build: (m) => (m[1].trim() ? `How is ${objectPhrase(m[1].split(' ').filter(Boolean), 'ur') || m[1]} doing?` : 'How are you?')
     },
     {
+      // "میں کل بازار گیا" — went somewhere, with an optional time word.
+      re: /^(میں|ہم) (کل |آج |پرسوں )?(.*) (گیا|گئی|گئے)$/,
+      build: (m) => {
+        const obj = objectPhrase(m[3].split(' ').filter(Boolean), 'ur');
+        if (!obj) return null;
+        const place = CITIES_UR[obj] || obj;
+        const verb = m[1] === 'ہم' || m[4] === 'گئے' ? 'We went' : 'I went';
+        const to = place === 'home' ? '' : ' to ';
+        const when = m[2] === 'کل ' ? ' yesterday' : m[2] === 'آج ' ? ' today' : m[2] === 'پرسوں ' ? ' the day before yesterday' : '';
+        return `${verb}${to}${place}${when}.`;
+      }
+    },
+    {
+      // "میں بازار جاتا ہوں" — the everyday habit.
+      re: /^میں (.*) (جاتا|جاتی) ہوں$/,
+      build: (m) => {
+        const obj = objectPhrase(m[1].split(' ').filter(Boolean), 'ur');
+        if (!obj) return null;
+        return obj === 'home' ? 'I go home.' : `I go to ${CITIES_UR[obj] || obj}.`;
+      }
+    },
+    {
       re: /^یہ کیا ہے$/,
       build: () => 'What is this?'
     },
@@ -867,15 +889,26 @@ export function translate(input, lang = 'ur', style = 'daily') {
     }
   }
 
-  // "بلو، کیسے ہیں آپ؟" — a name or vocative at either edge should not block the
-  // sentence, so translate what is left and greet by name in the English line.
+  // "بلو، کیسے ہیں آپ؟" — a name at either edge should not block the sentence.
+  // Only a taught phrase (exact bank hit) may take the name off, and never a verb
+  // form: stripping "گیا" from "میں بازار گیا" would invent a broken sentence.
+  const EDGE_NOT_NAME = new Set([
+    'گیا', 'گئی', 'گئے', 'ہوں', 'ہیں', 'ہو', 'تھا', 'تھی', 'تھے', 'کر', 'کیا', 'رہا', 'رہی',
+    'نے', 'کو', 'کا', 'کی', 'کے', 'سے', 'پر', 'جاتا', 'جاتی', 'آیا', 'آئی', 'دیا', 'دی', 'لیا', 'لی'
+  ]);
   if (words.length > 2) {
-    const edge = !isKnownWord(words[0], language) ? 'start' : !isKnownWord(words[words.length - 1], language) ? 'end' : null;
+    const edge = !isKnownWord(words[0], language) && !EDGE_NOT_NAME.has(words[0])
+      ? 'start'
+      : !isKnownWord(words[words.length - 1], language) && !EDGE_NOT_NAME.has(words[words.length - 1])
+        ? 'end'
+        : null;
     if (edge) {
       const rest = edge === 'start' ? words.slice(1).join(' ') : words.slice(0, -1).join(' ');
       const inner = translate(rest, language, style);
-      if (inner.ok && inner.english) {
-        const sentence = inner.english.charAt(0).toLowerCase() + inner.english.slice(1);
+      if (inner.ok && inner.english && inner.confidence === 'exact') {
+        const sentence = /^I(['’]|$)/.test(inner.english)
+          ? inner.english
+          : inner.english.charAt(0).toLowerCase() + inner.english.slice(1);
         return {
           ok: true,
           english: /^(hello|hey|hi)\b/i.test(sentence) ? inner.english : `Hey, ${sentence}`,

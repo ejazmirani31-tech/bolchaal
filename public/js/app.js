@@ -2,7 +2,7 @@ import { api, errorText, errorHtml } from './api.js';
 import { icon, esc, avatar, toast, loadingBlock, progressRing, fmtDate, openModal, enhancePasswordFields } from './ui.js';
 import { t, LANGS, pick } from './i18n.js';
 import * as voice from './voice.js';
-import { state, go, localized, applyTheme, applyLang, refreshBoot, refreshUser, applyBranding, greeting } from './store.js';
+import { state, go, localized, applyTheme, applyLang, refreshBoot, refreshUser, applyBranding, applyUserAppearance, greeting } from './store.js';
 import { renderCourse, renderLesson } from './views/course.js';
 import { renderTranslate } from './views/translate.js';
 import { renderPractice } from './views/practice.js';
@@ -616,6 +616,24 @@ async function settingsView() {
           <option value="light" ${state.theme === 'light' ? 'selected' : ''}>Light</option>
         </select>
       </div>
+      <hr class="divider" />
+      <div class="form-grid">
+        <div class="field"><label for="bg-hex">Background colour</label>
+          <div class="color-pair">
+            <input type="color" id="bg-swatch" value="${esc(state.user?.bgColor || (state.theme === 'light' ? '#eef4fb' : '#04070f'))}" aria-label="Background colour picker" />
+            <input class="input" id="bg-hex" value="${esc(state.user?.bgColor || '')}" placeholder="Theme" maxlength="7" spellcheck="false" />
+          </div></div>
+        <div class="field"><label for="text-hex">Font colour</label>
+          <div class="color-pair">
+            <input type="color" id="text-swatch" value="${esc(state.user?.textColor || (state.theme === 'light' ? '#061727' : '#eef8fb'))}" aria-label="Font colour picker" />
+            <input class="input" id="text-hex" value="${esc(state.user?.textColor || '')}" placeholder="Theme" maxlength="7" spellcheck="false" />
+          </div></div>
+      </div>
+      <span class="field-hint">Saved with your account and applied every time you sign in. Leave a box empty, or press Reset, to keep the app theme.</span>
+      <div class="btn-row mt-1">
+        <button class="btn sm primary" id="save-colors" type="button">${icon('check')} Save colours</button>
+        <button class="btn sm ghost" id="reset-colors" type="button">Reset to theme</button>
+      </div>
     </div>
 
     <div class="card">
@@ -695,6 +713,65 @@ async function settingsView() {
   document.getElementById('theme-sel')?.addEventListener('change', async (e) => {
     applyTheme(e.target.value);
     await api('/api/me', { method: 'PATCH', body: { theme: state.theme } }).catch(() => {});
+  });
+
+  // Personal background + font colour, saved on the account (see store.js).
+  const bgSwatch = document.getElementById('bg-swatch');
+  const bgHex = document.getElementById('bg-hex');
+  const textSwatch = document.getElementById('text-swatch');
+  const textHex = document.getElementById('text-hex');
+  const HEX6 = /^#[0-9a-fA-F]{6}$/;
+
+  const preview = () => {
+    // Start from the brand colours, then layer the learner's own choice on top,
+    // so clearing a box falls back cleanly to the theme instead of sticking.
+    applyBranding(state.boot?.app);
+    applyUserAppearance({
+      bgColor: HEX6.test(bgHex.value.trim()) ? bgHex.value.trim() : '',
+      textColor: HEX6.test(textHex.value.trim()) ? textHex.value.trim() : ''
+    });
+  };
+  const pairSwatch = (swatch, hex) => {
+    if (!swatch || !hex) return;
+    swatch.addEventListener('input', () => {
+      hex.value = swatch.value;
+      preview();
+    });
+    hex.addEventListener('input', () => {
+      if (HEX6.test(hex.value.trim())) {
+        swatch.value = hex.value.trim();
+        preview();
+      }
+    });
+  };
+  pairSwatch(bgSwatch, bgHex);
+  pairSwatch(textSwatch, textHex);
+
+  const persistColors = async () => {
+    const bgColor = HEX6.test(bgHex.value.trim()) ? bgHex.value.trim() : '';
+    const textColor = HEX6.test(textHex.value.trim()) ? textHex.value.trim() : '';
+    if ((bgHex.value.trim() && !bgColor) || (textHex.value.trim() && !textColor)) {
+      toast('Use a six-digit hex code, for example #04070f', 'error');
+      return;
+    }
+    try {
+      const res = await api('/api/me', { method: 'PATCH', body: { bgColor, textColor } });
+      state.user = res.user;
+      bgHex.value = res.user.bgColor || '';
+      textHex.value = res.user.textColor || '';
+      preview();
+      toast('Appearance saved', 'success');
+    } catch (err) {
+      toast(errorText(err, state.lang), 'error');
+      preview();
+    }
+  };
+
+  document.getElementById('save-colors')?.addEventListener('click', persistColors);
+  document.getElementById('reset-colors')?.addEventListener('click', async () => {
+    bgHex.value = '';
+    textHex.value = '';
+    await persistColors();
   });
 
   const voiceBody = document.getElementById('voice-settings-body');

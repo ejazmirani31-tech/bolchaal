@@ -12,6 +12,7 @@ import { clipMeta, listVoiceTargets, voiceStats } from './voice.js';
 import { parseScript } from './scriptCourse.js';
 import { buildQuiz } from './data/course.js';
 import { askAnswer, ASK_STARTERS } from './data/ask.js';
+import { TUTOR, TUTOR_LESSONS, tutorReply, tutorStart } from './data/tutor.js';
 
 const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -202,6 +203,9 @@ function publicUser(user) {
     email: user.email,
     role: user.role,
     avatar: user.avatar || '',
+    tutorPhoto: user.tutor_photo || '',
+    bgColor: user.bg_color || '',
+    textColor: user.text_color || '',
     lang: user.lang,
     level: user.level,
     status: user.status,
@@ -397,11 +401,15 @@ function staticFile(pathname) {
 }
 
 // ------------------------------------------------------------------ practice
-const PRACTICE_MODES = ['listen', 'read-listen', 'repeat', 'speak', 'sentence', 'conversation', 'pronunciation', 'ask'];
+const PRACTICE_MODES = ['listen', 'read-listen', 'repeat', 'speak', 'sentence', 'conversation', 'pronunciation', 'ask', 'tutor'];
 
 function practiceItems(mode, { level, day, context, limit = 12 }) {
   if (mode === 'ask') {
     return { starters: ASK_STARTERS };
+  }
+  if (mode === 'tutor') {
+    // The tutor fetches its own opening from /api/tutor.
+    return {};
   }
   if (mode === 'conversation') {
     const all = getDialogues();
@@ -559,6 +567,19 @@ async function handleApi(req, url) {
       if (!Number.isFinite(rate) || rate < 0.5 || rate > 1.5) throw new HttpError(400, 'validation', MSG.validation);
       updates.push('rate = ?');
       params.push(rate);
+    }
+    const HEX = /^#[0-9a-fA-F]{6}$/;
+    if (body.bgColor !== undefined) {
+      const bg = String(body.bgColor || '').trim();
+      if (bg && !HEX.test(bg)) throw new HttpError(400, 'validation', { ...MSG.validation, fields: ['bgColor'] });
+      updates.push('bg_color = ?');
+      params.push(bg || null);
+    }
+    if (body.textColor !== undefined) {
+      const text = String(body.textColor || '').trim();
+      if (text && !HEX.test(text)) throw new HttpError(400, 'validation', { ...MSG.validation, fields: ['textColor'] });
+      updates.push('text_color = ?');
+      params.push(text || null);
     }
     if (body.avatar !== undefined) {
       const avatar = String(body.avatar || '');
@@ -728,6 +749,41 @@ async function handleApi(req, url) {
     const result = askAnswer(question, { lang });
     logActivity(user.id, 'practice_ask', `${result.kind}: ${question.slice(0, 60)}`);
     return json({ ...result, lang });
+  }
+
+  // ---- tutor: a teacher you can talk to. Local engine, no cloud AI, no cost.
+  if (pathname === '/api/tutor' && method === 'GET') {
+    requireUser(req);
+    const lang = url.searchParams.get('lang') === 'sk' ? 'sk' : 'ur';
+    return json({ ...tutorStart({ lang }), lang });
+  }
+
+  if (pathname === '/api/tutor' && method === 'POST') {
+    const user = requireUser(req);
+    if (!rateLimit(req, 'tutor', 60, 60_000)) throw new HttpError(429, 'rate_limited', MSG.validation);
+    const body = await readJson(req, 4000);
+    const message = String(body.message || '').trim().slice(0, 300);
+    if (!message) throw new HttpError(400, 'validation', MSG.validation);
+    const lang = body.lang === 'sk' ? 'sk' : 'ur';
+    const lessonId = TUTOR_LESSONS.some((l) => l.id === body.lessonId) ? body.lessonId : null;
+    const result = tutorReply(message, { lang, lessonId });
+    logActivity(user.id, 'tutor', `${result.kind}: ${message.slice(0, 60)}`);
+    return json({ ...result, tutor: TUTOR, lang });
+  }
+
+  // The learner can put their own photo on the teacher's face.
+  if (pathname === '/api/tutor/photo' && method === 'PATCH') {
+    const user = requireUser(req);
+    const body = await readJson(req);
+    const photo = String(body.photo || '');
+    if (photo && !/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(photo)) {
+      throw new HttpError(400, 'validation', { ...MSG.validation, fields: ['photo'] });
+    }
+    if (photo.length > 900_000) throw new HttpError(413, 'too_large', MSG.validation);
+    db.query('UPDATE users SET tutor_photo = ? WHERE id = ?').run(photo || null, user.id);
+    const fresh = db.query('SELECT * FROM users WHERE id = ?').get(user.id);
+    logActivity(user.id, 'tutor_photo', photo ? 'set' : 'removed');
+    return json({ user: publicUser(fresh) });
   }
 
   // ---- mixed test
