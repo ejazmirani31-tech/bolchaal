@@ -904,12 +904,31 @@ function pageMeta(name) {
   return map[name] || ['BOL CHAAL', ''];
 }
 
+// A hosted copy can lose its API (the server or its proxy is down, or the link is a
+// private Vercel deployment that redirects to a login page), so the `bun run start`
+// hint is only useful when the app really is running on this computer.
+const LIVE_ORIGIN = 'https://bolchaal-ipeo.vercel.app';
+
+function bootErrorHtml() {
+  const host = location.hostname;
+  const local = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+  const mainHost = new URL(LIVE_ORIGIN).hostname;
+  const privateLink = !local && host.endsWith('.vercel.app') && host !== mainHost;
+  const hint = local
+    ? 'Is it still running? Start it with <code>bun run start</code> and reload.'
+    : 'Check your internet connection, then try again in a minute.';
+  const link = privateLink
+    ? `<p class="boot-hint">This is a private preview link, not the live site. <a href="${LIVE_ORIGIN}">Open the main site</a>.</p>`
+    : '';
+  return `<div class="boot"><p>Cannot reach the server at ${esc(location.origin)}.</p><p class="boot-hint">${hint}</p>${link}<button class="btn" onclick="location.reload()">Retry</button></div>`;
+}
+
 async function renderRoute() {
   if (!state.boot) {
     try {
       await refreshBoot();
     } catch {
-      appEl.innerHTML = `<div class="boot"><p>Cannot reach the BOL CHAAL server at ${esc(location.origin)}.</p><p class="boot-hint">Is it still running? Start it with <code>bun run start</code> and reload.</p><button class="btn" onclick="location.reload()">Retry</button></div>`;
+      appEl.innerHTML = bootErrorHtml();
       return;
     }
   }
@@ -981,7 +1000,7 @@ async function start() {
   try {
     await refreshBoot();
   } catch {
-    appEl.innerHTML = `<div class="boot"><p>Cannot reach the server at ${esc(location.origin)}.</p><p class="boot-hint">Is it still running? Start it with <code>bun run start</code> and reload.</p><button class="btn" onclick="location.reload()">Retry</button></div>`;
+    appEl.innerHTML = bootErrorHtml();
     return;
   }
   if (!location.hash) {
