@@ -52,7 +52,14 @@ ensure_server() {
 }
 
 # --- the tunnel -------------------------------------------------------------
-tunnel_url() { grep -o "https://[a-z0-9-]*\.trycloudflare\.com" "$TUNNEL_LOG" 2>/dev/null | tail -1; }
+# cloudflared logs also mention https://api.trycloudflare.com, which is the control
+# API, not a tunnel. Reading that one and pushing it to vercel.json takes the whole
+# site down, so only the quick-tunnel hostname shape counts.
+tunnel_url() {
+  grep -o "https://[a-z0-9-]*\.trycloudflare\.com" "$TUNNEL_LOG" 2>/dev/null \
+    | grep -v '^https://api\.trycloudflare\.com$' \
+    | tail -1
+}
 
 tunnel_pids() {
   tasklist //FI "IMAGENAME eq cloudflared.exe" //FO CSV //NH 2>/dev/null \
@@ -67,20 +74,26 @@ stop_tunnel() {
 
 start_tunnel() {
   [ -x "$CLOUDFLARED" ] || { log "cloudflared not found at $CLOUDFLARED"; return 1; }
-  : > "$TUNNEL_LOG"
-  ( "$CLOUDFLARED" tunnel --url "http://127.0.0.1:$PORT" --no-autoupdate > "$TUNNEL_LOG" 2>&1 & echo $! > "$TUNNEL_PID_FILE" )
-  local url=""
-  for _ in $(seq 1 40); do
-    url="$(tunnel_url)"
-    [ -n "$url" ] && break
-    sleep 1
+  local attempt url
+  # Cloudflare's quick-tunnel API times out now and then, so a single failed
+  # attempt is not a reason to give up.
+  for attempt in 1 2 3 4 5; do
+    : > "$TUNNEL_LOG"
+    ( "$CLOUDFLARED" tunnel --url "http://127.0.0.1:$PORT" --no-autoupdate > "$TUNNEL_LOG" 2>&1 & echo $! > "$TUNNEL_PID_FILE" )
+    for _ in $(seq 1 45); do
+      url="$(tunnel_url)"
+      if [ -n "$url" ] && healthy "$url"; then
+        log "tunnel is up at $url (attempt $attempt)"
+        echo "$url" > /tmp/bolchaal-tunnel-url
+        return 0
+      fi
+      sleep 2
+    done
+    log "tunnel attempt $attempt failed"
+    stop_tunnel
+    sleep 5
   done
-  [ -n "$url" ] || { log "tunnel did not report a host — see $TUNNEL_LOG"; return 1; }
-  for _ in $(seq 1 20); do
-    healthy "$url" && { log "tunnel is up at $url"; return 0; }
-    sleep 2
-  done
-  log "tunnel host $url is not answering yet"
+  log "the tunnel could not be opened — see $TUNNEL_LOG"
   return 1
 }
 
@@ -106,6 +119,12 @@ while true; do
     start_tunnel || true
     URL="$(tunnel_url)"
   fi
-  [ -n "$URL" ] && point_vercel "$URL"
+  # Only repoint the site at a host that actually answers, otherwise a half-open
+  # tunnel or a log line gets published as the API address.
+  if [ -n "$URL" ] && healthy "$URL"; then
+    point_vercel "$URL"
+  elif [ -n "$URL" ]; then
+    log "leaving vercel.json alone: $URL is not answering"
+  fi
   sleep "$INTERVAL"
 done
