@@ -1024,6 +1024,11 @@ img { max-width: 100%; }
   .tutor-a, .tutor-you { max-width: 100%; }
   .tutor-thread { max-height: 24rem; }
   .tutor-head .btn-row { width: 100%; }
+  /* Keep every playback control, just tighter so they share lines on a phone. */
+  .tutor-a .voice-row { gap: 5px; }
+  .tutor-a .voice-row .btn { padding: 6px 8px; font-size: 0.75rem; }
+  .tutor-a .voice-row .btn.icon { padding: 6px 7px; }
+  .tutor-a .voice-badge { font-size: 0.5625rem; padding: 2px 7px; }
 }
 
 @media (max-width: 640px) {

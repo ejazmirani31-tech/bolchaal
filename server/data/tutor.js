@@ -702,7 +702,8 @@ function lessonReply(lesson, { lang, kind = 'lesson' }) {
     reply: TEACHING_LEADS,
     lesson: lessonSummary(lesson),
     quiz: null,
-    question: lesson.task,
+    // The task is already inside the lesson card, so the follow-up line is a nudge.
+    question: { en: 'Go ahead — type it here and I will correct you.', ur: 'آگے بڑھیں — یہاں لکھیں، میں اصلاح دوں گی۔', sk: 'اڳوں وَدھو — اِتھ لکھو، میں اصلاح ݙیساں۔' },
     chips: ['Quiz me', 'Next lesson', 'Give me an example'],
     lang
   };
@@ -816,7 +817,7 @@ export function tutorReply(message, { lang = 'ur', lessonId = null } = {}) {
         sk: 'ٹھیک اے، ہک سوال۔ آرام نال سوچو — اِتھ نمبر کوئی نئیں ݙیندا، صرف تُساں او۔'
       },
       quiz: quizOf(lesson),
-      question: lesson.quiz.prompt,
+      question: { en: 'Pick the one that sounds natural.', ur: 'جو قدرتی لگے وہ چنیں۔', sk: 'جیہڑا قدرتی لڳے اوہو چُݨو۔' },
       chips: ['Teach me something', 'Another question'],
       lang
     };
