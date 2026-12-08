@@ -7,7 +7,9 @@
 # why the site suddenly says "Cannot reach the server". This loop:
 #   1. restarts the Bun server if 127.0.0.1:4173 stops answering,
 #   2. restarts cloudflared if the tunnel stops answering,
-#   3. repoints vercel.json (and pushes it) when the tunnel hostname changed.
+#   3. prints the new tunnel hostname when it changes, so you can repoint
+#      vercel.json yourself. It never edits, commits or pushes anything: an
+#      unattended repoint once published a dead host and took the site down.
 #
 #   bash scripts/keepalive.sh            # check every 60 seconds
 #   bash scripts/keepalive.sh 120        # check every 2 minutes
@@ -22,6 +24,8 @@ CLOUDFLARED="${CLOUDFLARED:-/c/Users/Ejaz Mirani/AppData/Local/Temp/cloudflared.
 TUNNEL_LOG="${TUNNEL_LOG:-/tmp/bolchaal-tunnel.log}"
 SERVER_LOG="${SERVER_LOG:-/tmp/bolchaal-server.log}"
 TUNNEL_PID_FILE="/tmp/bolchaal-tunnel.pid"
+# Remembers the host already announced, so the notice is not repeated every minute.
+PROXY_NOTICE="/tmp/bolchaal-proxy-notice"
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 healthy() { curl -fsS -o /dev/null --max-time 10 "$1/api/health" 2>/dev/null; }
@@ -97,19 +101,34 @@ start_tunnel() {
   return 1
 }
 
-# Points the Vercel proxy at the current tunnel host (a no-op when unchanged).
-point_vercel() {
-  local url="$1" current
-  current="$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' vercel.json 2>/dev/null | head -1)"
-  [ "$current" = "$url" ] && return 0
-  log "repointing the Vercel proxy: ${current:-none} -> $url"
-  bash scripts/point-vercel.sh "$url" >/tmp/bolchaal-point.log 2>&1 \
-    && log "proxy repointed and pushed (Vercel needs ~40s to redeploy)" \
-    || log "repoint failed — see /tmp/bolchaal-point.log"
+# The host the committed Vercel proxy points at (read-only).
+proxy_host() {
+  grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' vercel.json 2>/dev/null | head -1
+}
+
+# Reports a new tunnel host. Deliberately does NOT run point-vercel.sh: that
+# rewrites vercel.json and pushes to main, and doing it unattended already
+# published a dead host once. Changing the live proxy stays a human decision;
+# this only prints the host and the one command that applies it.
+announce_proxy() {
+  local url="$1" current last=""
+  current="$(proxy_host)"
+  if [ "$current" = "$url" ]; then
+    rm -f "$PROXY_NOTICE"
+    return 0
+  fi
+  [ -f "$PROXY_NOTICE" ] && last="$(cat "$PROXY_NOTICE" 2>/dev/null)"
+  [ "$last" = "$url" ] && return 0
+  echo "$url" > "$PROXY_NOTICE"
+  log "=========================================================="
+  log "ACTION NEEDED: vercel.json still points at ${current:-nothing}"
+  log "ACTION NEEDED: the live tunnel is now  $url"
+  log "ACTION NEEDED: run: bash scripts/point-vercel.sh $url"
+  log "=========================================================="
 }
 
 # --- loop -------------------------------------------------------------------
-log "keeping BOL CHAAL alive every ${INTERVAL}s"
+log "keeping BOL CHAAL alive every ${INTERVAL}s (proxy changes are announced here, never pushed)"
 while true; do
   ensure_server || true
   URL="$(tunnel_url)"
@@ -119,12 +138,12 @@ while true; do
     start_tunnel || true
     URL="$(tunnel_url)"
   fi
-  # Only repoint the site at a host that actually answers, otherwise a half-open
-  # tunnel or a log line gets published as the API address.
+  # Only report a host that actually answers, otherwise a half-open tunnel or a
+  # log line gets announced as the API address.
   if [ -n "$URL" ] && healthy "$URL"; then
-    point_vercel "$URL"
+    announce_proxy "$URL"
   elif [ -n "$URL" ]; then
-    log "leaving vercel.json alone: $URL is not answering"
+    log "not announcing $URL: it is not answering"
   fi
   sleep "$INTERVAL"
 done
