@@ -15,7 +15,9 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 INTERVAL="${1:-60}"
-PORT="${PORT:-4173}"
+# Not $PORT: some shells and runners export PORT=0, which would make every check
+# below talk to a nonexistent port.
+PORT="${BC_PORT:-4173}"
 CLOUDFLARED="${CLOUDFLARED:-/c/Users/Ejaz Mirani/AppData/Local/Temp/cloudflared.exe}"
 TUNNEL_LOG="${TUNNEL_LOG:-/tmp/bolchaal-tunnel.log}"
 SERVER_LOG="${SERVER_LOG:-/tmp/bolchaal-server.log}"
@@ -25,21 +27,22 @@ log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 healthy() { curl -fsS -o /dev/null --max-time 10 "$1/api/health" 2>/dev/null; }
 
 # --- the app server ---------------------------------------------------------
-server_pid() { netstat -ano 2>/dev/null | grep ":$PORT " | grep -i listening | awk '{print $NF}' | head -1; }
+# Local address column only, so a listening port is never confused with a peer.
+server_pid() {
+  netstat -ano 2>/dev/null | awk -v p=":$PORT" '$0 ~ /LISTENING/ && $2 ~ p"$" {print $NF; exit}'
+}
 
 ensure_server() {
   if healthy "http://127.0.0.1:$PORT"; then return 0; fi
   local pid; pid="$(server_pid)"
   if [ -n "$pid" ]; then
-    # The port is open but not answering: give it one chance, then replace it.
-    sleep 3
-    healthy "http://127.0.0.1:$PORT" && return 0
-    log "server on port $PORT is stuck (pid $pid) — restarting"
-    taskkill //F //PID "$pid" >/dev/null 2>&1
-  else
-    log "server is down — starting it"
+    # Something already owns the port. Never kill a process this script did not
+    # start: just report it, so a stuck server is a human decision.
+    log "port $PORT is held by pid $pid but is not answering /api/health — leaving it alone"
+    return 1
   fi
-  ( HOST=127.0.0.1 PORT="$PORT" nohup bun run server/index.js > "$SERVER_LOG" 2>&1 < /dev/null & ) 
+  log "server is down — starting it"
+  ( HOST=127.0.0.1 PORT="$PORT" nohup bun run server/index.js > "$SERVER_LOG" 2>&1 < /dev/null & )
   for _ in $(seq 1 20); do
     healthy "http://127.0.0.1:$PORT" && { log "server is up"; return 0; }
     sleep 1
