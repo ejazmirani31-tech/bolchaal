@@ -5,3 +5,4 @@ admin-setup-key.txt
 *.log
 .DS_Store
 Thumbs.db
+screenshots/
