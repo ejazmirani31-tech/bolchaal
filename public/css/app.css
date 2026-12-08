@@ -1020,6 +1020,50 @@ img { max-width: 100%; }
 .tutor-quiz-say { margin-top: 8px; font-size: 0.8125rem; color: var(--muted); }
 .tutor-quiz-say.good { color: var(--success); }
 
+/* ---- AI tutor: talking face to face, not reading and typing ---- */
+.tutor-call {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--glass-soft);
+}
+.tutor-mic {
+  flex: 0 0 auto;
+  width: 3.5rem;
+  height: 3.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: linear-gradient(140deg, var(--accent), var(--primary));
+  color: var(--bg-0);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: 0 6px 18px rgba(24, 179, 172, 0.28);
+}
+.tutor-mic:hover { transform: translateY(-1px); }
+.tutor-mic:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.tutor-mic svg { width: 1.375rem; height: 1.375rem; }
+.tutor-call[data-state="listening"] .tutor-mic { animation: tutorPulse 1.6s ease-out infinite; }
+.tutor-call[data-state="speaking"] .tutor-mic { background: var(--glass-strong); border-color: var(--line-strong); color: var(--accent); }
+.tutor-call[data-state="busy"] .tutor-mic,
+.tutor-call[data-state="off"] .tutor-mic { opacity: 0.55; cursor: default; }
+.tutor-call-state { font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
+.tutor-heard { margin-top: 4px; font-size: 0.9375rem; font-weight: 600; line-height: 1.5; color: var(--text); }
+.tutor-heard:empty { display: none; }
+@keyframes tutorPulse {
+  0% { box-shadow: 0 0 0 0 rgba(24, 179, 172, 0.5); }
+  70% { box-shadow: 0 0 0 14px rgba(24, 179, 172, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(24, 179, 172, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutor-call[data-state="listening"] .tutor-mic { animation: none; }
+}
+
 @media (max-width: 640px) {
   .tutor-a, .tutor-you { max-width: 100%; }
   .tutor-thread { max-height: 24rem; }

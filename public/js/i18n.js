@@ -51,9 +51,9 @@ const T = {
     sk: 'جو کُجھ تُساں سنگتی تُوں پُچھدے او، اوہو پُچھو۔ ایجنٹ عام ٻول چال دی انگریزی اِچ جواب ݙیندا اے — نِکّے، سدھے جملے، جیویں لوک ٻولدے ہِن۔'
   },
   tutorInstruction: {
-    en: 'Talk to your teacher. She explains in plain English, corrects your mistakes and gives you a sentence to say aloud. Set your own photo as her face any time.',
-    ur: 'اپنی ٹیچر سے بات کریں۔ وہ سادہ انگریزی میں سمجھاتی ہے، غلطیاں درست کرتی ہے اور بولنے کے لیے جملہ دیتی ہے۔ کبھی بھی اپنی تصویر اس کے چہرے پر لگا سکتے ہیں۔',
-    sk: 'آپݨی ٹیچر نال ڳالھ کرو۔ اوہ سادہ انگریزی اِچ سمجھاندی اے، غلطیاں درست کریندی اے تے ٻولݨ کیتے جملہ ݙیندی اے۔ کݙانہیں وی آپݨی تصویر ایندے چہرے تے لڳا سڳدے او۔'
+    en: 'Talk to your teacher by voice, like sitting across from her. Tap the mic, say anything in English or Urdu, and she answers out loud, corrects you and then listens again. Nothing to read out — just talk.',
+    ur: 'اپنی ٹیچر سے آواز میں بات کریں، جیسے سامنے بیٹھے ہوں۔ مائیک دبائیں، انگریزی یا اردو میں کچھ بھی کہیں، وہ آواز میں جواب دے گی، اصلاح کرے گی اور پھر دوبارہ سنے گی۔ پڑھنے کو کچھ نہیں — صرف بولیں۔',
+    sk: 'آپݨی ٹیچر نال آواز اِچ ڳالھ کرو، جیویں سامݨے ٻیٹھے ہووو۔ مائیک دٻاؤ، انگریزی یا اردو اِچ کُجھ وی آکھو، اوہ آواز اِچ جواب ݙیسی، اصلاح کریسی تے ولا سُݨسی۔ پڑھݨ کیتے کُجھ کائنی — بس ٻولو۔'
   },
   sentenceInstruction: {
     en: 'Type the English for this sentence, then check it.',

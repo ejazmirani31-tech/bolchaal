@@ -4,6 +4,7 @@ import { t } from '../i18n.js';
 import { state, localized, go } from '../store.js';
 import * as voice from '../voice.js';
 import { recButton, recAudio, wireRecorders } from '../record.js';
+import { listen, sttSupported, speak, stopListening, stopSpeaking, ttsSupported } from '../speech.js';
 import { similarity } from './course.js';
 
 const MODES = [
@@ -401,17 +402,24 @@ async function renderTutor(body) {
         <p class="small muted">She teaches from lessons written for this course and runs on this server — no cloud AI, no cost. She is an app tutor, not a live person. Put your own photo on her face any time.</p>
       </div>
       <div class="tutor-thread" id="tutor-thread" role="log" aria-live="polite" aria-label="Lesson conversation"></div>
-      <div class="chip-row" id="tutor-chips">
-        ${(start.chips || []).map((c) => `<button class="chip" type="button" data-tutor-chip="${esc(c)}">${esc(c)}</button>`).join('')}
+      <div class="tutor-call" id="tutor-call" data-state="idle">
+        <button class="tutor-mic" id="tutor-mic" type="button" aria-pressed="false" aria-label="Talk to your teacher">
+          ${icon('mic')}
+        </button>
+        <div class="grow">
+          <div class="tutor-call-state" id="tutor-call-state">Tap the mic and talk, the way you would to a person. She answers out loud, then listens again.</div>
+          <div class="tutor-heard" id="tutor-heard" aria-live="polite"></div>
+        </div>
+        <button class="btn sm ghost" id="tutor-type-toggle" type="button" aria-expanded="false">${icon('pen')} Type instead</button>
       </div>
-      <form class="ask-form" id="tutor-form">
-        <label class="ask-label" for="tutor-input">Talk to your teacher</label>
+      <form class="ask-form hidden" id="tutor-form">
+        <label class="ask-label" for="tutor-input">Write what you want to say</label>
         <div class="ask-input-row">
           <input class="input grow" id="tutor-input" maxlength="300" autocomplete="off" enterkeyhint="send"
-            placeholder="Say hello, ask “teach me”, or write a sentence you want to fix" />
+            placeholder="Only if the microphone is not available — she will still answer out loud" />
           <button class="btn primary" type="submit" id="tutor-send">${icon('message')} Send</button>
         </div>
-        <span class="field-hint">English or Urdu. She will correct your English, explain why, and give you a sentence to say aloud.</span>
+        <span class="field-hint">English or Urdu. Talking is the main way here; typing is the fallback.</span>
       </form>
     </div>`;
 
@@ -419,8 +427,120 @@ async function renderTutor(body) {
   const form = document.getElementById('tutor-form');
   const input = document.getElementById('tutor-input');
   const send = document.getElementById('tutor-send');
+  const micBtn = document.getElementById('tutor-mic');
+  const callEl = document.getElementById('tutor-call');
+  const callStateEl = document.getElementById('tutor-call-state');
+  const heardEl = document.getElementById('tutor-heard');
+  const typeToggle = document.getElementById('tutor-type-toggle');
+  const sttOk = sttSupported();
   let busy = false;
   let lessonId = start.lesson?.id || null;
+  let hearing = false;
+  let talking = false;
+  let heardFinal = '';
+  // Some browsers have no Urdu recogniser; the first refusal switches to English
+  // instead of leaving the learner with a mic that silently says nothing.
+  let listenEnglishOnly = state.lang === 'en';
+
+  const setCall = (kind, line) => {
+    if (!callEl || !micBtn) return;
+    callEl.dataset.state = kind;
+    if (line) callStateEl.textContent = line;
+    micBtn.setAttribute('aria-pressed', kind === 'listening' ? 'true' : 'false');
+  };
+
+  // Speaking and listening use the browser's own engines, so the learner talks
+  // to her and hears her — no written prompt to read out.
+  function startListening() {
+    if (!sttOk || busy || hearing || talking || !micBtn?.isConnected) return;
+    stopListening();
+    heardFinal = '';
+    heardEl.textContent = '';
+    hearing = true;
+    setCall('listening', 'Listening… just talk. Tap the mic again when you are done.');
+    listen({
+      lang: listenEnglishOnly ? 'en' : 'ur',
+      onResult: (r) => {
+        if (r.final) {
+          heardFinal = r.final;
+          heardEl.textContent = r.final;
+        } else if (r.interim) {
+          heardEl.textContent = r.interim;
+        }
+      },
+      onError: (code) => {
+        hearing = false;
+        if (code === 'language-not-supported' && !listenEnglishOnly) {
+          listenEnglishOnly = true;
+          setCall('idle', 'Urdu listening is not available in this browser — tap the mic and speak English.');
+          return;
+        }
+        if (code === 'no-speech' || code === 'aborted') {
+          setCall('idle', 'Tap the mic when you want to talk.');
+          return;
+        }
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          form.classList.remove('hidden');
+          setCall('off', 'The microphone is blocked in this browser. Allow it, or type instead.');
+          return;
+        }
+        setCall('idle', 'I could not hear that. Tap the mic and try again.');
+      },
+      onEnd: () => {
+        hearing = false;
+        const said = heardFinal.trim();
+        heardFinal = '';
+        if (!said) {
+          if (callEl.dataset.state === 'listening') setCall('idle', 'I did not catch any words. Tap the mic and speak again.');
+          return;
+        }
+        say(said, { spoken: true });
+      }
+    });
+  }
+
+  micBtn?.addEventListener('click', () => {
+    // One button for everything, so the talk never needs a written instruction:
+    // tap to speak, tap to stop listening, tap to cut her off.
+    if (talking) {
+      talking = false;
+      stopSpeaking();
+      setCall('idle', 'Stopped. Tap the mic when you want to talk.');
+      return;
+    }
+    if (hearing) {
+      stopListening();
+      return;
+    }
+    if (busy) return;
+    startListening();
+  });
+
+  typeToggle?.addEventListener('click', () => {
+    const open = form.classList.toggle('hidden') === false;
+    typeToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    typeToggle.textContent = open ? 'Hide typing' : 'Type instead';
+    if (open) input.focus();
+  });
+
+  if (!sttOk) {
+    // No speech recognition here: show the typed fallback instead of a mic that
+    // cannot work, and say so plainly.
+    form.classList.remove('hidden');
+    typeToggle?.classList.add('hidden');
+    setCall('off', 'This browser cannot listen to your voice. Type instead — she still answers out loud.');
+  }
+
+  // Leaving the screen must not leave the microphone or a voice running.
+  const stopOnLeave = () => {
+    if (micBtn?.isConnected) return;
+    window.removeEventListener('hashchange', stopOnLeave);
+    hearing = false;
+    talking = false;
+    stopListening();
+    stopSpeaking();
+  };
+  window.addEventListener('hashchange', stopOnLeave);
 
   const scrollDown = () => {
     thread.scrollTop = thread.scrollHeight;
@@ -438,17 +558,6 @@ async function renderTutor(body) {
     wireQuiz(turn);
     voice.refreshVoiceBoxes(turn);
     if (res.lesson?.id) lessonId = res.lesson.id;
-    if (res.chips?.length) {
-      // Keep the chips inside the message bubble: as a sibling of the bubble they
-      // stole its width and left a horizontal scrollbar in the thread on phones.
-      const bubble = turn.querySelector('.tutor-a');
-      bubble?.insertAdjacentHTML(
-        'beforeend',
-        `<div class="ask-follow"><span class="label-mini">Try next</span>${res.chips
-          .map((c) => `<button class="chip" type="button" data-tutor-chip="${esc(c)}">${esc(c)}</button>`)
-          .join('')}</div>`
-      );
-    }
     scrollDown();
   };
 
@@ -484,7 +593,30 @@ async function renderTutor(body) {
     );
   }
 
-  const say = async (message) => {
+  // Spoken turns: she says the corrected sentence, her answer and her question,
+  // in that order, in the device voice. It is labelled as machine speech wherever
+  // it is announced, never passed off as a human recording.
+  async function speakReply(res) {
+    if (!ttsSupported()) return false;
+    const lines = [];
+    if (res.correction?.better) lines.push(`You said, ${res.correction.said}. Say it this way: ${res.correction.better}.`);
+    if (res.reply?.en) lines.push(res.reply.en);
+    if (res.drill?.en) lines.push(`Say it with me: ${res.drill.en}`);
+    if (res.question?.en) lines.push(res.question.en);
+    if (!lines.length) return false;
+    talking = true;
+    setCall('speaking', 'She is answering out loud in her device voice — not a human recording. Tap the mic to interrupt.');
+    for (const line of lines) {
+      if (!talking || !micBtn.isConnected) break;
+      await speak(line, { lang: 'en', rate: 0.95 });
+    }
+    const finished = talking;
+    talking = false;
+    if (micBtn.isConnected) setCall('idle', 'Your turn — tap the mic and answer her.');
+    return finished && micBtn.isConnected;
+  }
+
+  const say = async (message, { spoken = false } = {}) => {
     const text = String(message || '').trim();
     if (!text || busy) return;
     busy = true;
@@ -495,9 +627,11 @@ async function renderTutor(body) {
       `<div class="tutor-turn" id="tutor-pending">${tutorFace('sm')}<div class="tutor-a pending" aria-label="Teacher is replying">…</div></div>`
     );
     scrollDown();
+    setCall('busy', 'She is thinking…');
     const pending = document.getElementById('tutor-pending');
+    let res = null;
     try {
-      const res = await api('/api/tutor', { method: 'POST', body: { message: text, lang: state.lang, lessonId } });
+      res = await api('/api/tutor', { method: 'POST', body: { message: text, lang: state.lang, lessonId } });
       pending.remove();
       addTeacher(res);
     } catch (err) {
@@ -506,26 +640,31 @@ async function renderTutor(body) {
     } finally {
       busy = false;
       send.disabled = false;
-      input.value = '';
-      input.focus();
+      if (!spoken) {
+        input.value = '';
+        input.focus();
+      }
       scrollDown();
+    }
+    if (!micBtn.isConnected) return;
+    if (res && spoken) {
+      // Hands-free turn taking: once she has finished, the microphone comes back
+      // on by itself, so the talk flows like sitting across from someone.
+      if (await speakReply(res)) startListening();
+    } else if (res) {
+      setCall('idle', 'Tap the mic if you want to answer her out loud.');
     }
   };
 
   addTeacher({
     reply: start.intro,
     lesson: start.lesson,
-    question: { en: 'Say hello, or say “teach me” and we start the first lesson.' },
-    chips: start.chips
+    question: { en: 'Say hello, or say “teach me” and we start the first lesson.' }
   });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     say(input.value);
-  });
-  body.addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-tutor-chip]');
-    if (chip) say(chip.dataset.tutorChip);
   });
 
   // Teacher photo — resized in the browser, stored with the account.
@@ -568,7 +707,7 @@ async function renderTutor(body) {
     }
   });
 
-  input.focus();
+  if (!sttOk) input.focus();
 }
 
 function resizeTutorPhoto(file, max) {
