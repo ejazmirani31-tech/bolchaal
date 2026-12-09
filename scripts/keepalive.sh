@@ -83,7 +83,12 @@ start_tunnel() {
   # attempt is not a reason to give up.
   for attempt in 1 2 3 4 5; do
     : > "$TUNNEL_LOG"
-    ( "$CLOUDFLARED" tunnel --url "http://127.0.0.1:$PORT" --no-autoupdate > "$TUNNEL_LOG" 2>&1 & echo $! > "$TUNNEL_PID_FILE" )
+    # GODEBUG=http2client=0 is not optional on this network. cloudflared asks
+    # Cloudflare for a quick tunnel over Go's HTTP/2 client, and that request
+    # hangs until it times out ("failed to request quick Tunnel ... context
+    # deadline exceeded") while the same POST over HTTP/1.1 answers in seconds.
+    # Forcing HTTP/1.1 is what makes the tunnel open at all.
+    ( GODEBUG=http2client=0 "$CLOUDFLARED" tunnel --url "http://127.0.0.1:$PORT" --no-autoupdate > "$TUNNEL_LOG" 2>&1 & echo $! > "$TUNNEL_PID_FILE" )
     for _ in $(seq 1 45); do
       url="$(tunnel_url)"
       if [ -n "$url" ] && healthy "$url"; then
@@ -101,9 +106,10 @@ start_tunnel() {
   return 1
 }
 
-# The host the committed Vercel proxy points at (read-only).
+# The host the committed Vercel proxy points at (read-only). Any host shape counts,
+# because the proxy has pointed at hosts that are not trycloudflare ones.
 proxy_host() {
-  grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' vercel.json 2>/dev/null | head -1
+  sed -n 's|.*"destination": *"https://\([^"/]*\)/api.*|https://\1|p' vercel.json 2>/dev/null | head -1
 }
 
 # Reports a new tunnel host. Deliberately does NOT run point-vercel.sh: that
