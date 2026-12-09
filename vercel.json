@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://683afcc88f7267.app.lhr.life/api/:path*"
+      "destination": "https://democracy-benjamin-trusted-lecture.trycloudflare.com/api/:path*"
     }
   ]
 }
