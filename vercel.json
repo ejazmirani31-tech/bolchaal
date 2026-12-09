@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://xhtml-autumn-equilibrium-civic.trycloudflare.com/api/:path*"
+      "destination": "https://912370a7612f56.app.lhr.life/api/:path*"
     }
   ]
 }
