@@ -531,14 +531,18 @@ async function renderTutor(body) {
     setCall('off', 'This browser cannot listen to your voice. Type instead — she still answers out loud.');
   }
 
-  // Leaving the screen must not leave the microphone or a voice running.
+  // Leaving the screen must not leave the microphone or a voice running. The
+  // router swaps the view just after the hash changes, so look again on the
+  // next task — the old mic is still in the page during the event itself.
   const stopOnLeave = () => {
-    if (micBtn?.isConnected) return;
-    window.removeEventListener('hashchange', stopOnLeave);
-    hearing = false;
-    talking = false;
-    stopListening();
-    stopSpeaking();
+    setTimeout(() => {
+      if (document.getElementById('tutor-mic')) return;
+      window.removeEventListener('hashchange', stopOnLeave);
+      hearing = false;
+      talking = false;
+      stopListening();
+      stopSpeaking();
+    }, 0);
   };
   window.addEventListener('hashchange', stopOnLeave);
 
@@ -646,12 +650,15 @@ async function renderTutor(body) {
       }
       scrollDown();
     }
+    if (!micBtn.isConnected || !res) return;
+    // She answers out loud every time, including when the learner had to type.
+    const finished = await speakReply(res);
     if (!micBtn.isConnected) return;
-    if (res && spoken) {
+    if (spoken) {
       // Hands-free turn taking: once she has finished, the microphone comes back
       // on by itself, so the talk flows like sitting across from someone.
-      if (await speakReply(res)) startListening();
-    } else if (res) {
+      if (finished) startListening();
+    } else {
       setCall('idle', 'Tap the mic if you want to answer her out loud.');
     }
   };
