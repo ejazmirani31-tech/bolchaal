@@ -12,8 +12,9 @@
 #
 # cloudflared's own quick-tunnel request is unreliable here: it gives up after
 # about five seconds and Cloudflare's API often needs about that long, so it
-# fails at random. The credential is therefore fetched with curl, which waits as
-# long as needed, and cloudflared only has to connect with it.
+# fails at random. A failed request costs only a few seconds, so the loop retries
+# it at once instead of giving up. (Fetching the credential with curl instead and
+# handing it to cloudflared registers, but Cloudflare never routes the host.)
 #
 #   bash scripts/keepalive.sh            # check every 60 seconds
 #   bash scripts/keepalive.sh 120        # check every 2 minutes
@@ -33,8 +34,6 @@ TUNNEL_PID_FILE="/tmp/bolchaal-quick.pid"
 # The host of the tunnel this script started. cloudflared does not print it when
 # it is given a credential, so it is remembered here.
 TUNNEL_HOST_FILE="/tmp/bolchaal-quick-host"
-CREDS_FILE="/tmp/bolchaal-quick-creds.json"
-CONFIG_FILE="/tmp/bolchaal-quick-config.yml"
 PROXY_NOTICE="/tmp/bolchaal-proxy-notice"
 AUTO_PROXY="${BOLCHAAL_AUTO_PROXY:-1}"
 
@@ -67,13 +66,6 @@ ensure_server() {
 }
 
 # --- the tunnel -------------------------------------------------------------
-# cloudflared.exe is a Windows binary: it cannot open a /tmp path, so the config
-# and the credential file are named with the Windows form of that folder.
-win_tmp() {
-  local p; p="$(cygpath -w /tmp 2>/dev/null | tr '\\' '/')"
-  echo "${p:-/tmp}"
-}
-
 tunnel_pids() {
   tasklist //FI "IMAGENAME eq cloudflared.exe" //FO CSV //NH 2>/dev/null \
     | awk -F'","' '{print $2}' | tr -d '"' | grep -E '^[0-9]+$' || true
@@ -87,47 +79,26 @@ stop_tunnel() {
 
 start_tunnel() {
   [ -x "$CLOUDFLARED" ] || { log "cloudflared not found at $CLOUDFLARED"; return 1; }
-  local attempt resp host id secret acct tmp
-  tmp="$(win_tmp)"
-  for attempt in 1 2 3 4 5; do
-    # -4: IPv6 does not work on this network and the API is slow to answer over it.
-    resp="$(curl -4 -s -m 60 -X POST https://api.trycloudflare.com/tunnel)"
-    if ! printf '%s' "$resp" | grep -q '"hostname"'; then
-      log "quick-tunnel API gave no host (attempt $attempt)"
-      sleep 5
-      continue
-    fi
-    read -r host id secret acct < <(printf '%s' "$resp" | bun -e '
-      let s = "";
-      for await (const c of Bun.stdin.stream()) s += new TextDecoder().decode(c);
-      const r = JSON.parse(s).result;
-      console.log(r.hostname, r.id, r.secret, r.account_tag);
-    ')
-    [ -n "${host:-}" ] && [ -n "${id:-}" ] || { log "could not read the quick-tunnel credential"; sleep 5; continue; }
-
-    printf '{"AccountTag":"%s","TunnelSecret":"%s","TunnelID":"%s"}\n' "$acct" "$secret" "$id" > "$CREDS_FILE"
-    cat > "$CONFIG_FILE" <<YAML
-tunnel: $id
-credentials-file: $tmp/$(basename "$CREDS_FILE")
-no-autoupdate: true
-ingress:
-  - hostname: $host
-    service: http://127.0.0.1:$PORT
-  - service: http_status:404
-YAML
+  local attempt host
+  # GODEBUG=http2client=0 is not optional on this network: over Go's HTTP/2 client
+  # the quick-tunnel request hangs until it times out.
+  for attempt in $(seq 1 12); do
     : > "$TUNNEL_LOG"
-    ( "$CLOUDFLARED" tunnel --config "$tmp/$(basename "$CONFIG_FILE")" run "$id" > "$TUNNEL_LOG" 2>&1 & echo $! > "$TUNNEL_PID_FILE" )
-    for _ in $(seq 1 30); do
-      if healthy "https://$host"; then
+    ( GODEBUG=http2client=0 "$CLOUDFLARED" tunnel --url "http://127.0.0.1:$PORT" --no-autoupdate > "$TUNNEL_LOG" 2>&1 & echo $! > "$TUNNEL_PID_FILE" )
+    for _ in $(seq 1 15); do
+      sleep 2
+      host="$(grep -o "https://[a-z0-9-]*\.trycloudflare\.com" "$TUNNEL_LOG" 2>/dev/null | grep -v '^https://api\.trycloudflare\.com$' | head -1)"
+      if [ -n "$host" ] && healthy "https://$host"; then
         echo "https://$host" > "$TUNNEL_HOST_FILE"
         log "tunnel is up at https://$host (attempt $attempt)"
         return 0
       fi
-      sleep 2
+      # The bootstrap gave up. Retry at once instead of waiting out the loop.
+      grep -q "failed to request quick Tunnel" "$TUNNEL_LOG" 2>/dev/null && break
     done
-    log "tunnel attempt $attempt did not answer — trying again"
+    log "tunnel attempt $attempt failed"
     stop_tunnel
-    sleep 3
+    sleep 2
   done
   log "the tunnel could not be opened — see $TUNNEL_LOG"
   return 1
