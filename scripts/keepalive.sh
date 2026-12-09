@@ -31,9 +31,23 @@ SERVER_LOG="${SERVER_LOG:-/tmp/bolchaal-server.log}"
 TUNNEL_PID_FILE="/tmp/bolchaal-lhr.pid"
 TUNNEL_HOST_FILE="/tmp/bolchaal-lhr-host"
 PROXY_NOTICE="/tmp/bolchaal-proxy-notice"
+LOCK_FILE="/tmp/bolchaal-keepalive.pid"
 AUTO_PROXY="${BOLCHAAL_AUTO_PROXY:-1}"
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
+
+# Only one copy may run. Several copies fight over the tunnel: each one stops the
+# tunnel it does not own, so tunnels opened and closed every minute and the site
+# kept saying it could not reach the server.
+if [ -f "$LOCK_FILE" ]; then
+  other="$(cat "$LOCK_FILE" 2>/dev/null)"
+  if [ -n "$other" ] && tasklist //FI "PID eq $other" //NH 2>/dev/null | grep -q "$other"; then
+    echo "another keepalive.sh is already running (pid $other) — this copy exits"
+    exit 0
+  fi
+fi
+echo $$ > "$LOCK_FILE"
+trap 'rm -f "$LOCK_FILE"' EXIT
 healthy() { curl -fsS -o /dev/null --max-time 10 "$1/api/health" 2>/dev/null; }
 
 # --- the app server ---------------------------------------------------------
