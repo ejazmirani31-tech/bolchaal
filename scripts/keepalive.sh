@@ -41,7 +41,8 @@ log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 # kept saying it could not reach the server.
 if [ -f "$LOCK_FILE" ]; then
   other="$(cat "$LOCK_FILE" 2>/dev/null)"
-  if [ -n "$other" ] && tasklist //FI "PID eq $other" //NH 2>/dev/null | grep -q "$other"; then
+  # ps takes the shell's own pid; tasklist would want a Windows pid and never match.
+  if [ -n "$other" ] && ps -p "$other" >/dev/null 2>&1; then
     echo "another keepalive.sh is already running (pid $other) — this copy exits"
     exit 0
   fi
