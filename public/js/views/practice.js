@@ -641,6 +641,8 @@ async function renderTutor(body) {
     } catch (err) {
       pending.remove();
       thread.insertAdjacentHTML('beforeend', `<div class="tutor-turn"><div class="tutor-a"><div class="field-error">${errorHtml(err, state.lang, state.user?.email)}</div></div></div>`);
+      // Do not leave the call line saying "She is thinking" after a failed turn.
+      setCall('idle', 'She could not answer that time. Tap the mic and try again.');
     } finally {
       busy = false;
       send.disabled = false;
