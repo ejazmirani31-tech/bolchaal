@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://not-edward-mas-appeared.trycloudflare.com/api/:path*"
+      "destination": "https://683afcc88f7267.app.lhr.life/api/:path*"
     }
   ]
 }
