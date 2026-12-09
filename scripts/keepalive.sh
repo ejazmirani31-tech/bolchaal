@@ -1,20 +1,19 @@
 #!/usr/bin/env bash
 # Keeps bolchaal-ipeo.vercel.app reachable without a paid host.
 #
-# The live site's /api goes through a Cloudflare quick tunnel that points at the
-# Bun server on this machine. Quick tunnels die on their own (sleep, Wi-Fi drop,
-# Cloudflare recycling the host) and each restart gets a new hostname, which is
-# why the site suddenly says "Cannot reach the server". This loop:
+# The live site's /api goes through a tunnel that points at the Bun server on this
+# machine. This loop:
 #   1. restarts the Bun server if 127.0.0.1:4173 stops answering,
-#   2. opens a new quick tunnel if the current one stops answering,
+#   2. opens a new tunnel if the current one stops answering,
 #   3. points vercel.json at the new host, but only after that host has answered
 #      /api/health, so a dead host is never published.
 #
-# cloudflared's own quick-tunnel request is unreliable here: it gives up after
-# about five seconds and Cloudflare's API often needs about that long, so it
-# fails at random. A failed request costs only a few seconds, so the loop retries
-# it at once instead of giving up. (Fetching the credential with curl instead and
-# handing it to cloudflared registers, but Cloudflare never routes the host.)
+# The tunnel is an SSH reverse tunnel to localhost.run. Cloudflare quick tunnels
+# were used before, but from this network they now stop routing a few minutes
+# after they connect (the host answers 530 while cloudflared still looks healthy),
+# and their bootstrap request also fails at random. The SSH tunnel needs no account
+# and no install, and it served /api unchanged. Its host changes on every restart,
+# which is why the proxy is updated automatically.
 #
 #   bash scripts/keepalive.sh            # check every 60 seconds
 #   bash scripts/keepalive.sh 120        # check every 2 minutes
@@ -27,13 +26,10 @@ INTERVAL="${1:-60}"
 # Not $PORT: some shells and runners export PORT=0, which would make every check
 # below talk to a nonexistent port.
 PORT="${BC_PORT:-4173}"
-CLOUDFLARED="${CLOUDFLARED:-/c/Users/Ejaz Mirani/AppData/Local/Temp/cloudflared.exe}"
-TUNNEL_LOG="${TUNNEL_LOG:-/tmp/bolchaal-quicktunnel.log}"
+TUNNEL_LOG="${TUNNEL_LOG:-/tmp/bolchaal-lhr.log}"
 SERVER_LOG="${SERVER_LOG:-/tmp/bolchaal-server.log}"
-TUNNEL_PID_FILE="/tmp/bolchaal-quick.pid"
-# The host of the tunnel this script started. cloudflared does not print it when
-# it is given a credential, so it is remembered here.
-TUNNEL_HOST_FILE="/tmp/bolchaal-quick-host"
+TUNNEL_PID_FILE="/tmp/bolchaal-lhr.pid"
+TUNNEL_HOST_FILE="/tmp/bolchaal-lhr-host"
 PROXY_NOTICE="/tmp/bolchaal-proxy-notice"
 AUTO_PROXY="${BOLCHAAL_AUTO_PROXY:-1}"
 
@@ -66,39 +62,43 @@ ensure_server() {
 }
 
 # --- the tunnel -------------------------------------------------------------
-tunnel_pids() {
-  tasklist //FI "IMAGENAME eq cloudflared.exe" //FO CSV //NH 2>/dev/null \
-    | awk -F'","' '{print $2}' | tr -d '"' | grep -E '^[0-9]+$' || true
-}
-
 stop_tunnel() {
-  local pids; pids="$(tunnel_pids)"
-  [ -n "$pids" ] && log "stopping cloudflared $pids" && echo "$pids" | xargs -r -n1 taskkill //F //PID >/dev/null 2>&1
+  local pid=""
+  [ -f "$TUNNEL_PID_FILE" ] && pid="$(cat "$TUNNEL_PID_FILE" 2>/dev/null)"
+  if [ -n "$pid" ]; then
+    log "stopping ssh tunnel pid $pid"
+    taskkill //F //PID "$pid" >/dev/null 2>&1
+  fi
+  # Backstop: any ssh still forwarding this tunnel. Only ssh.exe is matched, so
+  # the shell that runs this script is never a target.
+  powershell.exe -NoProfile -Command 'Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "ssh.exe" -and $_.CommandLine -like "*localhost.run*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }' >/dev/null 2>&1
   rm -f "$TUNNEL_PID_FILE" "$TUNNEL_HOST_FILE"
 }
 
+tunnel_host_from_log() {
+  grep -oE 'https://[a-z0-9]+\.(app\.)?lhr\.life' "$TUNNEL_LOG" 2>/dev/null | head -1
+}
+
 start_tunnel() {
-  [ -x "$CLOUDFLARED" ] || { log "cloudflared not found at $CLOUDFLARED"; return 1; }
   local attempt host
-  # GODEBUG=http2client=0 is not optional on this network: over Go's HTTP/2 client
-  # the quick-tunnel request hangs until it times out.
-  for attempt in $(seq 1 12); do
+  for attempt in 1 2 3 4 5; do
     : > "$TUNNEL_LOG"
-    ( GODEBUG=http2client=0 "$CLOUDFLARED" tunnel --url "http://127.0.0.1:$PORT" --no-autoupdate > "$TUNNEL_LOG" 2>&1 & echo $! > "$TUNNEL_PID_FILE" )
-    for _ in $(seq 1 15); do
-      sleep 2
-      host="$(grep -o "https://[a-z0-9-]*\.trycloudflare\.com" "$TUNNEL_LOG" 2>/dev/null | grep -v '^https://api\.trycloudflare\.com$' | head -1)"
-      if [ -n "$host" ] && healthy "https://$host"; then
-        echo "https://$host" > "$TUNNEL_HOST_FILE"
-        log "tunnel is up at https://$host (attempt $attempt)"
+    ( nohup ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+        -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes \
+        -R "80:127.0.0.1:$PORT" nokey@localhost.run > "$TUNNEL_LOG" 2>&1 < /dev/null &
+      echo $! > "$TUNNEL_PID_FILE" )
+    for _ in $(seq 1 20); do
+      sleep 3
+      host="$(tunnel_host_from_log)"
+      if [ -n "$host" ] && healthy "$host"; then
+        echo "$host" > "$TUNNEL_HOST_FILE"
+        log "tunnel is up at $host (attempt $attempt)"
         return 0
       fi
-      # The bootstrap gave up. Retry at once instead of waiting out the loop.
-      grep -q "failed to request quick Tunnel" "$TUNNEL_LOG" 2>/dev/null && break
     done
     log "tunnel attempt $attempt failed"
     stop_tunnel
-    sleep 2
+    sleep 5
   done
   log "the tunnel could not be opened — see $TUNNEL_LOG"
   return 1
@@ -109,9 +109,7 @@ tunnel_url() {
     tail -1 "$TUNNEL_HOST_FILE"
     return 0
   fi
-  grep -o "https://[a-z0-9-]*\.trycloudflare\.com" "$TUNNEL_LOG" 2>/dev/null \
-    | grep -v '^https://api\.trycloudflare\.com$' \
-    | tail -1
+  tunnel_host_from_log
 }
 
 # The host the committed Vercel proxy points at (read-only). Any host shape counts,
